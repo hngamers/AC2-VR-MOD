@@ -1,1 +1,103 @@
-# AC2-VR-MOD
+<p align="center"><a href="https://hngamers.github.io/AC2-VR-MOD/"><img src="assets/ivory-hero.jpg" alt="Assassin’s Creed II VR — Animus Ivory" width="100%"></a></p>
+
+<h1 align="center">Assassin’s Creed II VR</h1>
+
+<p align="center"><b>PC VR &nbsp; ◆ &nbsp; Native stereo OpenXR &nbsp; ◆ &nbsp; Direct3D 9 &nbsp; ◆ &nbsp; Quest 3 guide</b></p>
+
+**An unofficial PC VR port by [H_ngamers](https://github.com/hngamers)**
+
+[Visit the Animus](https://hngamers.github.io/AC2-VR-MOD/) · [Controls](docs/controls.md) · [Testing notes](docs/testing.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/hngamers/AC2-VR-MOD/releases)
+
+## AC2 VR V.1 · Out now
+
+[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v1.zip)
+
+[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v1/AC2.VR.V.1.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
+
+Use the linked release asset. GitHub’s **Code → Download ZIP** contains the showcase files.
+
+1. Close the game and back up your saves. In Steam, open **Assassin’s Creed II → Manage → Browse local files**.
+2. Extract the **AC2 VR** folder beside **AssassinsCreedIIGame.exe**. Keep the folder name and move older versions aside.
+3. Wake the headset and start a compatible 32-bit OpenXR runtime. Double-click **RUN.bat** inside **AC2 VR** and leave it open.
+4. Load your save. Click the left stick for first person and the right stick for the Codex. Calibrate under **Camera → T-pose**.
+
+Requires the supported Steam PC executable. The launcher checks its version and leaves conflicting D3D9 mods untouched. Close the game normally before removing the AC2 VR folder.
+
+## Step into Ezio’s Italy
+
+Walk through the streets at Ezio’s eye level, or click the left stick to follow him across the rooftops. Both perspectives use native stereo rendering through OpenXR. Each eye receives a separate view of the game world, while the desktop mirror shows a single eye.
+
+The preview targets the Steam PC edition and a compatible 32-bit OpenXR runtime with tracked controllers. It uses AC2’s Direct3D 9 rendering path. The camera, movement, and equipment features are under active development.
+
+## Four memories
+
+These silent clips combine XR Sim screenshots from development builds. They show the visual progression of tests. They cannot demonstrate continuous frame rate, tracking latency or headset comfort.
+
+| [Climbing](https://hngamers.github.io/AC2-VR-MOD/assets/climb.mp4) | [Combat](https://hngamers.github.io/AC2-VR-MOD/assets/combat.mp4) |
+| --- | --- |
+| ![Reaching the top of the ladder](assets/climb.webp) | ![First-person character contact](assets/combat.webp) |
+| [VR body](https://hngamers.github.io/AC2-VR-MOD/assets/body.mp4) | [Hidden blades](https://hngamers.github.io/AC2-VR-MOD/assets/blade.mp4) |
+| ![Tracked arms on a ledge](assets/body.webp) | ![First-person bracers in Rome](assets/blade.webp) |
+
+### Movement and climbing
+
+Move with the left stick and hold it fully forward to run with Auto Run enabled. In first person, reach above shoulder height with a free hand, hold the trigger and pull down. AC2 picks the available handhold. A Tuscany ladder ascent reached the roof in simulation. Other ledges, contact precision and comfort still need testing.
+
+### Ezio’s body and equipment
+
+The current Codex preview defaults to tracked hands and forearms. An optional torso view is being tested outside climbs. Ezio’s native clothing follows the active game appearance. A separate simulator test verified all four Rome capes in both eyes. Other armor sets, dyes and story outfits remain unverified.
+
+The first-person weapon wheel uses the game’s inventory. Hold either trigger at your chest, steer with either stick and release to select. In the preview, the minimap and health display move onto the right hand and forearm, with money on the left hand. Wrist alignment and readability still need headset checks.
+
+The combat preview explores contact feedback, guarding, grips and the hidden blades. Direct damage to the exact character touched is unfinished in the Codex preview. Earlier control builds differ.
+
+## The Animus weapon wheel
+
+<img src="assets/wheel.webp" width="390" alt="The AC II wheel over the Rome dock, with the active selection outlined in red">
+
+Bring either controller to your chest and hold its trigger. Move either stick to highlight a slot. Release the opening trigger, then center both sticks. AC II supplies the wheel artwork. Equipment availability depends on the save. Item handling varies by preview build.
+
+## Quest 3 · Touch Plus
+
+[Open the interactive spreads](https://hngamers.github.io/AC2-VR-MOD/#controls) · [Read the text version](docs/controls.md)
+
+![First-person left and right controls](assets/quest/first.png)
+
+<details><summary>Third person</summary>
+
+![Follow camera and contextual actions](assets/quest/third.png)
+
+</details>
+
+<details><summary>Climbing, interactions, equipment and the Codex</summary>
+
+![Gestures and settings](assets/quest/gestures.png)
+
+</details>
+
+## Leonardo’s Codex
+
+<img src="assets/ingame.webp" width="460" alt="Ezio holding the open Camera spread in Tuscany">
+
+Click the right stick to summon a leather-bound settings book. If it appears closed, sweep left across the cover. Hold a free trigger at a page edge and turn it across the spine. Release to finish the turn. Use the left stick to select and adjust settings.
+
+The illustrated guide leads into Camera, Movement and Display. Calibrate your height from Camera, or choose to open the book in front of you from Display. Ezio’s portrait changes with story progress. The game keeps running while you read.
+
+## Changelog
+
+The [live changelog](https://hngamers.github.io/AC2-VR-MOD/#changes) reads the latest entries from [CHANGELOG.md](CHANGELOG.md). The Animus Ivory homepage shows Ezio in his original white robes without a headset. The animation combines two AC2 idle clips retargeted to the upper body with custom wrist checks. The site serves the rendered loop and a still image for reduced motion. The 3 December preview also adds Quest 3 diagrams, a four-tile gallery and [selected development code](examples/README.md).
+
+## Project notes
+
+- [Touch controller reference](docs/controls.md)
+- [Rendering, builds and current limitations](docs/technical.md)
+- [What was tested and what remains open](docs/testing.md)
+- [Website and documentation upkeep](docs/maintenance.md)
+
+## Credits and thanks
+
+VR port and Codex by **H_ngamers**. Thank you to everyone testing the headset builds, sharing footage and reporting what feels off. Your feedback helps shape the next build.
+
+[Support H_ngamers on Ko-fi](https://ko-fi.com/hngamers)
+
+Assassin’s Creed II and its characters belong to Ubisoft. This independent fan project is unaffiliated with Ubisoft. No game executable or save data is distributed here.

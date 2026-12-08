@@ -1,0 +1,176 @@
+[
+  [
+    [
+      "Stick",
+      "Move in any direction"
+    ],
+    [
+      "Full forward",
+      "Run after 0.3 s with Auto Run"
+    ],
+    [
+      "Stick click",
+      "Switch to third person"
+    ],
+    [
+      "Y  /  X",
+      "Eagle Vision  /  Toggle focus"
+    ],
+    [
+      "Index trigger",
+      "Wheel at chest · pull to climb"
+    ],
+    [
+      "Side grip",
+      "High profile · close fist in Fists"
+    ],
+    [
+      "Back of hand",
+      "Check your florins"
+    ]
+  ],
+  [
+    [
+      "Stick",
+      "Turn horizontally · down to lower"
+    ],
+    [
+      "Stick click",
+      "Open or close the Codex"
+    ],
+    [
+      "A  /  B",
+      "Fast walk or jump  /  Push"
+    ],
+    [
+      "Index trigger",
+      "Wheel at chest · pull to climb"
+    ],
+    [
+      "Side grip",
+      "Talk when prompted · close fist"
+    ],
+    [
+      "Back of hand",
+      "Raise toward your face for map"
+    ],
+    [
+      "Forearm",
+      "Check your health"
+    ]
+  ],
+  [
+    [
+      "Stick ↑ ↓",
+      "Move forward or back"
+    ],
+    [
+      "Stick ← →",
+      "Move left or right"
+    ],
+    [
+      "Full forward",
+      "Run after 0.3 s with Auto Run"
+    ],
+    [
+      "Stick click",
+      "Switch to first person"
+    ],
+    [
+      "Y  /  X",
+      "Eagle Vision  /  Toggle focus"
+    ],
+    [
+      "Index trigger",
+      "Draw or sheathe the sword"
+    ],
+    [
+      "Side grip",
+      "High profile · guard if drawn"
+    ]
+  ],
+  [
+    [
+      "Stick click",
+      "Open or close the Codex"
+    ],
+    [
+      "Right stick",
+      "Turn left or right"
+    ],
+    [
+      "A",
+      "Hold for fast walk"
+    ],
+    [
+      "B",
+      "Gentle push · contextual release"
+    ],
+    [
+      "Index trigger",
+      "Attack with sword drawn"
+    ],
+    [
+      "Side grip",
+      "Talk when free · guard if drawn"
+    ],
+    [
+      "Headset",
+      "Look around the follow view"
+    ]
+  ],
+  [
+    [
+      "Climb",
+      "Reach up, hold a trigger and pull down.",
+      "For high ledges, move forward and tap A first."
+    ],
+    [
+      "Push and grab",
+      "Touch with an open hand to push. Hold its",
+      "trigger or grip to grab. Release to let go."
+    ],
+    [
+      "First-person melee",
+      "Swing, then pull back. Block the incoming hit",
+      "with either sword or either extended blade."
+    ],
+    [
+      "Weapon wheel",
+      "Hold either trigger at your chest. Aim with",
+      "either stick. Release the trigger to equip."
+    ],
+    [
+      "Supplies",
+      "Move away from your chest. Tap the trigger",
+      "for coins or smoke. Lift medicine to your lips."
+    ]
+  ],
+  [
+    [
+      "Hip slots",
+      "Hold a trigger at the left hip for the long",
+      "sword or the right hip for the short one."
+    ],
+    [
+      "Release and recover",
+      "Release at the hip to stow or away to drop.",
+      "Use grip to lift, then trigger to catch."
+    ],
+    [
+      "Hidden blades",
+      "Flick a free wrist to toggle its blade. For both,",
+      "hold the other grip as you choose the top slot."
+    ],
+    [
+      "Turn a page",
+      "If closed, sweep left over the cover. Hold a",
+      "trigger at the edge, turn the page and release."
+    ],
+    [
+      "Settings and height",
+      "Left stick selects and adjusts. Hold both grips",
+      "for 1 s in the Codex to start calibration."
+    ]
+  ]
+]

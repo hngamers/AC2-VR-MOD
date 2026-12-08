@@ -1,0 +1,22 @@
+.v1 .hero.awake .art{background:none;mask:none;aspect-ratio:556/941;pointer-events:none;overflow:visible}
+.awake .art svg{width:100%;height:100%;overflow:visible;display:block}
+.awake .art g{transform-box:view-box}
+.awake .platform{filter:drop-shadow(0 0 6px white) drop-shadow(0 0 12px #fff);animation:pulse 4s ease-in-out infinite}
+.awake .dial{animation:sync 72s linear infinite;transform-origin:center}
+.awake .light-field{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none;mask-image:linear-gradient(90deg,#0009,transparent 12%,#0002 32%,#000 59%,#000 100%)}
+.light-field i{width:115%;height:1px;display:block;position:absolute;outline:0;background:#ffffff90;transform-origin:0 50%;transform:rotate(var(--tilt));margin:0}
+.light-field i:after{content:"";display:block;width:32%;height:2px;position:absolute;top:-.5px;background:linear-gradient(90deg,transparent,#fffc 52%,white 72%,transparent);filter:drop-shadow(0 0 3px white) drop-shadow(0 0 6px white) drop-shadow(0 0 9px white);animation:trace var(--time) linear var(--phase) infinite}
+.light-field b{position:absolute;width:4px;height:4px;background:white;box-shadow:0 0 9px 3px white;animation:glint 5s ease-in-out var(--phase) infinite}
+.light-field b:before,.light-field b:after{content:"";position:absolute;inset:-24px 1px;background:linear-gradient(transparent,#fff,transparent)}
+.light-field b:after{transform:rotate(90deg)}
+.motion-switch{position:absolute;bottom:4.5%;left:0;background:#fffffb94;padding:7px 10px;border:1px solid #7d6d6047;color:#58483e;font:600 10px/1.25 'Segoe UI',sans-serif;letter-spacing:1.2px;text-transform:uppercase}
+.motion-switch:hover{background:#fff;color:#8a1e18}
+.hero.still *,.hero.still *:before,.hero.still *:after{animation-play-state:paused!important}
+@keyframes pulse{50%{opacity:.58}}
+@keyframes sync{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes trace{from{transform:translateX(-105%)}to{transform:translateX(330%)}}
+@keyframes glint{0%,40%,85%,100%{opacity:0;transform:scale(.25)}62%{opacity:.95;transform:scale(1)}}
+@media(max-width:780px){.motion-switch{left:auto;bottom:auto;top:12px;right:0;font-size:9px}.awake .light-field{height:350px;mask-image:linear-gradient(#000 70%,transparent)}.v1 .hero.awake .art{width:198px;height:335px}}
+@media(min-width:781px) and (max-width:1030px){.v1 .hero.awake .art,.v1 .hero.awake .dial{left:77%}.v1 .hero.awake .intro{padding-bottom:86px}}
+.art .ezio-poster,.art .ezio-idle{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.art [hidden]{display:none!important}

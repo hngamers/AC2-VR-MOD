@@ -1,0 +1,38 @@
+# Development log
+
+## 8 December 2026 · AC2 VR V.1 released
+
+- Download the Windows mod from the release section and launch it with RUN.bat.
+- First-person combat turns up to 18% faster at full stick deflection. Fine adjustments and third-person turns keep their original speed.
+- Updated near-eye clipping and joint alignment for separate NPC clothing and leg meshes. Headset feedback is welcome.
+
+## 3 December 2026 · Ezio’s original outfit and idle motion
+
+- The homepage shows Ezio without the headset. His glove, harness and bracers now use the original leather and steel texture.
+- The loop combines upper-body movement from two AC2 standing idles with custom wrist checks and cloth motion. It pauses offscreen and has a still image for reduced motion and incompatible browsers.
+- Only the rendered animation and still are published. The extracted meshes, textures and motion tracks stay local.
+
+## 3 December 2026 · Ezio in 3D
+
+- The Ivory homepage now renders a custom articulated Ezio in WebGL 2. He shifts his weight, looks down and checks each hidden blade in a 16-second loop.
+- The visor follows his hood. Pause motion and reduced motion stop the 3D animation. Browsers without WebGL 2 retain the illustrated scene.
+
+## 3 December 2026 · Animus Ivory motion
+
+- Ezio wears an ivory Quest 3 visor under his hood. He shifts his weight and glances at his wrist as white lines travel across the skyline.
+- Use Pause motion to hold the scene still. The page starts paused when your device requests reduced motion.
+
+## 3 December 2026 · Quest 3 field guide
+
+- Added illustrated Touch Plus maps for both perspectives and a spread for gestures, equipment and the Codex.
+- Added a two-by-two video gallery, a native wheel close-up, technical notes and a Ko-fi thank-you.
+- Shared Python, C++ and HLSL examples from development. Vendor protection is an offline test only.
+
+## 3 December 2026 · Website preview
+
+- Added four showcase designs and four XR Sim still montages.
+- Documented native stereo OpenXR, camera switching, the chest wheel, climbing and Leonardo’s Codex.
+- Separated the Codex preview from earlier headset and experimental outfit results.
+- Recorded the Rome cape comparison and the Tuscany ladder test.
+
+No playable build was published with this update.
