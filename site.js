@@ -4,15 +4,15 @@ $('#caption').textContent=['I    /    Animus reconstruction','II    /    Venice 
 if(variant===2)$('#summary').textContent='Look down from the rooftops, climb with your hands and switch to a follow camera with a click. Explore Ezio’s Italy in native stereo OpenXR.';
 if(variant===3)$('#summary').textContent='Leonardo’s Codex is your settings menu. Turn its pages by hand, calibrate your height and step into Ezio’s world in first or third person.';
 if(variant===4)$('#summary').textContent='Bring the Animus into your headset. Follow Ezio through Renaissance Italy, then step into his place with tracked hands and a book of settings you can hold.';
-const clips=[['climb','Climbing','From the ladder to the rooftops'],['combat','Combat','Guard and contact tests'],['body','VR body','Tracked arms and hands'],['blade','Hidden blades','First-person wrist views']];
+const clips=[["full-body","VR body","Ezio in first person · 0:06"],["birth","Cutscene","The birth of Ezio · 0:28"],["hidden-blade","Hidden blade","Wrist blades · 0:04"],["ladder","Climbing","Hand over hand · 0:15"]];
 const dialog=$('dialog'),video=$('dialog video');
 clips.forEach(([slug,name,description],i)=>{
- const b=document.createElement('button');b.className='card';b.setAttribute('aria-label','Play '+name+' montage');
- b.innerHTML='<div><img src="assets/'+slug+'.webp" alt=""><small>0'+(i+1)+'</small><span>▶</span></div><h3>'+name+'</h3><b class="description">'+description+'</b>';
+ const b=document.createElement('button');b.className='card';b.setAttribute('aria-label','Play '+name+' recording');
+ b.innerHTML='<div><img src="assets/'+slug+'.jpg" alt=""><small>0'+(i+1)+'</small><span>▶</span></div><h3>'+name+'</h3><b class="description">'+description+'</b>';
  b.onclick=()=>{ $('#movieLabel').textContent=name; video.src='assets/'+slug+'.mp4';dialog.showModal();video.play().catch(()=>{}); };$('#clips').append(b);
 });
 $('#close').onclick=()=>dialog.close();
-dialog.onclose=()=>{video.pause();video.removeAttribute('src');video.load()};
+dialog.onclose=()=>{if(dialog.open)return;video.pause();video.removeAttribute('src');video.load()};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 function options(sel,fn){let buttons=[...document.querySelectorAll(sel+' button')];buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(c=>c.setAttribute('aria-pressed',String(b===c)));fn(i)});buttons[0].click()}
 options('#codex .tabs',i=>{

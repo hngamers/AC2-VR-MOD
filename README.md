@@ -31,13 +31,13 @@ The preview targets the Steam PC edition and a compatible 32-bit OpenXR runtime 
 
 ## Four memories
 
-These silent clips combine XR Sim screenshots from development builds. They show the visual progression of tests. They cannot demonstrate continuous frame rate, tracking latency or headset comfort.
+[Watch the four VR recordings in the Animus](https://hngamers.github.io/AC2-VR-MOD/#memories) or select a preview to open the full clip with sound.
 
-| [Climbing](https://hngamers.github.io/AC2-VR-MOD/assets/climb.mp4) | [Combat](https://hngamers.github.io/AC2-VR-MOD/assets/combat.mp4) |
+| VR body · 0:06 | Cutscene · Ezio’s birth · 0:28 |
 | --- | --- |
-| ![Reaching the top of the ladder](assets/climb.webp) | ![First-person character contact](assets/combat.webp) |
-| [VR body](https://hngamers.github.io/AC2-VR-MOD/assets/body.mp4) | [Hidden blades](https://hngamers.github.io/AC2-VR-MOD/assets/blade.mp4) |
-| ![Tracked arms on a ledge](assets/body.webp) | ![First-person bracers in Rome](assets/blade.webp) |
+| [![Play VR body — Ezio in first person · 0:06](https://hngamers.github.io/AC2-VR-MOD/assets/full-body.jpg)](https://hngamers.github.io/AC2-VR-MOD/assets/full-body.mp4) | [![Play Cutscene — The birth of Ezio · 0:28](https://hngamers.github.io/AC2-VR-MOD/assets/birth.jpg)](https://hngamers.github.io/AC2-VR-MOD/assets/birth.mp4) |
+| **Hidden blade · 0:04** | **Ladder climb · 0:15** |
+| [![Play Hidden blade — Wrist blades · 0:04](https://hngamers.github.io/AC2-VR-MOD/assets/hidden-blade.jpg)](https://hngamers.github.io/AC2-VR-MOD/assets/hidden-blade.mp4) | [![Play Climbing — Hand over hand · 0:15](https://hngamers.github.io/AC2-VR-MOD/assets/ladder.jpg)](https://hngamers.github.io/AC2-VR-MOD/assets/ladder.mp4) |
 
 ### Movement and climbing
 
