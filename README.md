@@ -14,7 +14,7 @@
 
 [Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v1/AC2.VR.V.1.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
 
-Use the linked release asset. GitHub’s **Code → Download ZIP** contains the showcase files.
+Use the linked release asset. GitHub’s **Code → Download ZIP** contains the website and mod source.
 
 1. Close the game and back up your saves. In Steam, open **Assassin’s Creed II → Manage → Browse local files**.
 2. Extract the **AC2 VR** folder beside **AssassinsCreedIIGame.exe**. Keep the folder name and move older versions aside.
@@ -28,6 +28,13 @@ Requires the supported Steam PC executable. The launcher checks its version and 
 Walk through the streets at Ezio’s eye level, or click the left stick to follow him across the rooftops. Both perspectives use native stereo rendering through OpenXR. Each eye receives a separate view of the game world, while the desktop mirror shows a single eye.
 
 The preview targets the Steam PC edition and a compatible 32-bit OpenXR runtime with tracked controllers. It uses AC2’s Direct3D 9 rendering path. The camera, movement, and equipment features are under active development.
+
+## VR support and known issues
+
+- **VR cutscenes** — In-engine cutscenes are fully functional in VR. During transitions, you may briefly see beyond the scenery or into unfinished areas. This is expected.
+- **NPC clipping** — Parts of an NPC’s body or clothing can occasionally clip through one another or appear separated.
+- **VR body** — Body tracking is generally stable. You may notice a slight shift even when standing still. A fix is in progress.
+- **Hidden blade pistol** — This feature is in early beta and may work inconsistently or fail to respond on some setups.
 
 ## Four memories
 
@@ -45,7 +52,7 @@ Move with the left stick and hold it fully forward to run with Auto Run enabled.
 
 ### Ezio’s body and equipment
 
-The current Codex preview defaults to tracked hands and forearms. An optional torso view is being tested outside climbs. Ezio’s native clothing follows the active game appearance. A separate simulator test verified all four Rome capes in both eyes. Other armor sets, dyes and story outfits remain unverified.
+You can see Ezio’s body in first person. Ezio’s native clothing follows the active game appearance. A separate simulator test verified all four Rome capes in both eyes. Other armor sets, dyes and story outfits remain unverified.
 
 The first-person weapon wheel uses the game’s inventory. Hold either trigger at your chest, steer with either stick and release to select. In the preview, the minimap and health display move onto the right hand and forearm, with money on the left hand. Wrist alignment and readability still need headset checks.
 
