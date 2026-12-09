@@ -796,7 +796,25 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       viewWorld *= XMMatrixTranslation(-shift.x,-shift.y,-shift.z);
     // Use the same close near plane on the outfit and environment. A large
     // near plane slices the chest and wrists open when the wearer looks down.
-    if (c >= 1.f && z < 0.f) {
+    // Reconstructing the projection through inverse(world) introduces small
+    // per-object differences. At street distances these can put a facade
+    // behind its own depth pass. Share the first matching main projection.
+    if (!reflected && c>.99999f && c<1.02f && z<-.02f && z>-1.2f) {
+      struct FrameDepth { unsigned long long frame; float a,b,c,z,depth; };
+      static FrameDepth mainDepth{};
+      if(!mainDepth.depth || mainDepth.frame!=drawFrame){
+        const float ratio=std::max(0.f,c-1.f)/(-z);
+        mainDepth={drawFrame,a,b,c,z,1.f/(1.f-.04f*ratio)};
+      }
+      if(fabsf(a-mainDepth.a)<.001f && fabsf(b-mainDepth.b)<.001f &&
+         fabsf(z-mainDepth.z)<.003f && fabsf(c-mainDepth.c)<.00002f){
+        c=mainDepth.depth;
+        z=-.04f*c;
+      }else if(c>=1.f){
+        c=1.f/(1.f-.04f*(c-1.f)/(-z));
+        z=-.04f*c;
+      }
+    }else if (c >= 1.f && z < 0.f) {
       float farDistance = c > 1.f ? -z / (c - 1.f) : 0.f;
       if (farDistance > .1f)
         c = farDistance / (farDistance - .04f);
@@ -1578,7 +1596,19 @@ static void __fastcall prepareStereoView(void *view, void *) {
   auto &n = planes[0];
   float distance = eye.x*n.x + eye.y*n.y + eye.z*n.z + n.w;
   if (!(fabsf(distance - p._43 / p._33) < .02f)) return;
-  for (int i=0; i<5; ++i) planes[i].w -= 18.f;
+  // The chase camera can face away from a whole street during head turns.
+  // Keep a neighbourhood around the player in the visibility list, even
+  // on the first frame after switching. Leave the far plane untouched.
+  const bool immersive=firstPerson && owner && shiftValid;
+  const float margin=immersive ? 56.f : 18.f;
+  for (int i=0; i<5; ++i) planes[i].w -= margin;
+  if(simulationSession && immersive){
+    static ULONGLONG nextReport=0;
+    if(GetTickCount64()>=nextReport){
+      note("first-person visibility margin=%.0f anchor=%.2f,%.2f,%.2f",margin,anchor.x,anchor.y,anchor.z);
+      nextReport=GetTickCount64()+1000;
+    }
+  }
   static bool reported=false;
   if(!reported){reported=true;note("XR visibility volume extended");}
 }

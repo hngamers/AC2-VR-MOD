@@ -1,5 +1,10 @@
 # Development log
 
+## 9 December 2026 · AC2 VR V.2.1
+
+- First-person rendering now keeps more of the surrounding street visible during head turns and shares depth settings across matching scenery draws. This targets disappearing buildings and flickering surfaces when playing as young Ezio in Florence.
+- XR simulation showed the Florence market and buildings in both eyes after switching views. Side and rear views were checked. Headset confirmation is pending. The wider view may cost performance.
+
 ## 9 December 2026 · AC2 VR V.2
 
 - Restored first-person body proportions, arm tracking and VR hands for young Ezio in his civilian clothes. V.1 missed this model because the mod only recognized his later outfit.
