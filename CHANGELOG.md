@@ -1,5 +1,10 @@
 # Development log
 
+## 9 December 2026 · AC2 VR V.2.1 Hotfix
+
+- Young Ezio’s hair and face stay hidden in first person during running and climbing. Third person keeps his full model.
+- The camera now reads its heading from the game camera to prevent scenery jumping between views. Visibility expands during head turns and scales back as the camera catches up. Florence XR simulation covered turning, running and climbing. The hair fix still needs a headset check.
+
 ## 9 December 2026 · AC2 VR V.2.1
 
 - First-person rendering now keeps more of the surrounding street visible during head turns and shares depth settings across matching scenery draws. This targets disappearing buildings and flickering surfaces when playing as young Ezio in Florence.

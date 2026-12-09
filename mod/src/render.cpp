@@ -490,11 +490,8 @@ float followYaw(bool manual){
              +3200.f*std::max(0.f,fabsf(error)-1.05f);
   return -copysignf(std::min(rate,8600.f),error);
 }
-static void sampleYaw(const XMMATRIX &view){
+static void sampleYaw(float current){
   if(yawSampled)return;
-  float x=XMVectorGetX(view.r[0]),z=XMVectorGetZ(view.r[0]);
-  if(!(fabsf(x*x+z*z-1)<.025f))return;
-  float current=atan2f(-z,x);
   auto now=GetTickCount64();
   compensation=poseLimits::correctedYaw(compensation,lastYaw,current,haveYaw && correctThisFrame);
   lastYaw=current;haveYaw=yawSampled=true;
@@ -677,7 +674,9 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
     return false;
   if(material.sky && fabsf(z)<.00001f){c=1.00001f;z=-.04f;}
   XMMATRIX p(a, 0, 0, 0, 0, b, 0, 0, 0, 0, -c, -1, 0, 0, z, 0);
-  XMMATRIX viewWorld = wvp * XMMatrixInverse(nullptr, p);
+  const auto inverseProjection=XMMatrixInverse(nullptr,p);
+  const auto nativeView=vp*inverseProjection;
+  XMMATRIX viewWorld = wvp * inverseProjection;
   if(material.sky)viewWorld.r[3]=XMVectorSet(0,0,0,1);
   XMVECTOR skinRoot=XMVectorZero();bool hasSkinRoot=false;
   int waist=-1;
@@ -702,11 +701,23 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       if(firstPerson && shiftValid && radius2<10.24f && fabsf(at.z-anchor.z)<3.65f)
         waist=waistSection(dev,meshVertices,meshTriangles);
       if(firstPerson && radius2<2.25f && fabsf(at.z-playerGround)<2.5f){
-        early=rig::earlyPart(meshVertices,meshTriangles);
-        if(early==rig::EarlyPart::Face){
-          if(shiftValid && radius2<.20f && at.z-playerGround>1.12f){pass.hide=true;return true;}
-          early=rig::EarlyPart::None;
-        }
+        const auto part=rig::earlyPart(meshVertices,meshTriangles);
+        // Young Ezio's hair uses a head-relative palette. Its first translation
+        // can swing below neck height or behind the eyes when he turns.
+        // Match only the known head draws within the civilian rig envelope.
+        if(part==rig::EarlyPart::Face){
+          if(shiftValid){
+            if(simulationSession){
+              static bool logged[4]{};
+              const int slot=meshVertices==49?0:meshVertices==54?1:meshVertices==828?2:3;
+              if(!logged[slot]){
+                logged[slot]=true;
+                note("civilian head hidden %u/%u radius2=%.3f height=%.3f",meshVertices,meshTriangles,radius2,at.z-playerGround);
+              }
+            }
+            pass.hide=true;return true;
+          }
+        }else early=part;
       }
       const bool outfit=waist>=0 || ezioPart() || early!=rig::EarlyPart::None;
       bool nearby=radius2<1.44f && fabsf(at.z-anchor.z)<2.25f;
@@ -736,10 +747,10 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       const bool cameraCandidate=localSkinBatch || closePanel;
       if (cameraCandidate) {
         if (!haveNext) {
-          XMStoreFloat3(&mainCamera,XMMatrixInverse(nullptr,vp*XMMatrixInverse(nullptr,p)).r[3]);knownMainCamera=true;
+          XMStoreFloat3(&mainCamera,XMMatrixInverse(nullptr,nativeView).r[3]);knownMainCamera=true;
           XMStoreFloat3(&nextShift, XMVector3TransformCoord(
                                         XMLoadFloat3(&anchor),
-                                        vp * XMMatrixInverse(nullptr, p)));
+                                        nativeView));
           haveNext = fabsf(nextShift.x) < 10 && fabsf(nextShift.y) < 10 &&
                      fabsf(nextShift.z) < 15;
         }
@@ -784,11 +795,11 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
     XMFLOAT3 currentShift;
     auto eyeAnchor=anchor;
     if(reflected && knownMainCamera){
-      auto reflectedCamera=XMMatrixInverse(nullptr,vp*XMMatrixInverse(nullptr,p)).r[3];
+      auto reflectedCamera=XMMatrixInverse(nullptr,nativeView).r[3];
       eyeAnchor.z=mainCamera.z+XMVectorGetZ(reflectedCamera)-anchor.z;
     }
     XMStoreFloat3(&currentShift, XMVector3TransformCoord(XMLoadFloat3(&eyeAnchor),
-                              vp * XMMatrixInverse(nullptr,p)));
+                              nativeView));
     if(std::isfinite(currentShift.x) && std::isfinite(currentShift.y) && std::isfinite(currentShift.z) &&
        (reflected || rig::length(XMLoadFloat3(&currentShift))<25.f))
       viewWorld *= XMMatrixTranslation(-currentShift.x,-currentShift.y,-currentShift.z);
@@ -823,7 +834,6 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
   }
   // AC2 uses Z-up. Remove the chase camera's pitch/roll before OpenXR
   // applies the tracked head rotation, so yaw stays about world vertical.
-  auto nativeView=vp*XMMatrixInverse(nullptr,p);
 
   auto gameUp=nativeView.r[2];
   float upLength=len(gameUp);
@@ -834,14 +844,14 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
   if(!directed && upLength>.98f && upLength<1.02f && XMVectorGetY(gameUp)>.25f){
     auto level=rig::swing(gameUp,XMVectorSet(0,1,0,0));
     viewWorld*=level;
-    // Commit once per frame from a world-space pass. Local object matrices
-    // must never establish independent headings for individual props.
-    if(!yawSampled && owner && !reflected && !material.sky &&
-       rig::length(world.r[3])<.001f &&
-       rig::length(XMVector3TransformCoord(XMLoadFloat3(&anchor),nativeView))<12.f)
-    {
-      sampleYaw(nativeView*level);
-      if(firstPerson)movingNpc::listeners::incoming::camera(nativeView*level*XMMatrixRotationY(-compensation));
+    // Some Florence buildings have a zero origin but a rotated local basis.
+    // Only use the player rig for the interaction camera.
+    if(firstPerson && pass.playerSkin && !reflected){
+      static unsigned long long reportedFrame=~0ULL;
+      if(reportedFrame!=drawFrame){
+        reportedFrame=drawFrame;
+        movingNpc::listeners::incoming::camera(nativeView*level*XMMatrixRotationY(-compensation));
+      }
     }
   }
   if(!reflected && pass.playerSkin && c>=1 && z<0){sceneC=c;sceneZ=z;}
@@ -1600,7 +1610,31 @@ static void __fastcall prepareStereoView(void *view, void *) {
   // Keep a neighbourhood around the player in the visibility list, even
   // on the first frame after switching. Leave the far plane untouched.
   const bool immersive=firstPerson && owner && shiftValid;
-  const float margin=immersive ? 56.f : 18.f;
+  // The near plane faces back along the camera's Z axis in world space.
+  // Derive yaw before drawing either eye, independent of draw order.
+  if(immersive && !yawSampled && n.x*n.x+n.y*n.y>.012f){
+    const float dx=eye.x-anchor.x,dy=eye.y-anchor.y,dz=eye.z-anchor.z;
+    if(dx*dx+dy*dy+dz*dz<144.f)sampleYaw(atan2f(-n.x,-n.y));
+  }
+  // Use the original neighbourhood when the game camera follows the HMD.
+  // Expand immediately for a turn, then ease back once the camera catches
+  // up. Evaluate once per frame so both eyes and all passes agree.
+  static float extra=0.f;
+  static ULONGLONG stamp=0;
+  static unsigned long long evaluated=~0ULL;
+  if(!immersive){extra=0.f;stamp=0;evaluated=~0ULL;}
+  else if(evaluated!=drawFrame){
+    const auto now=GetTickCount64();
+    const auto q=eyes[0].pose.orientation;
+    const float hx=2*(q.w*q.y+q.x*q.z),hz=1-2*(q.x*q.x+q.y*q.y);
+    const float yaw=fabsf(wrapYaw(atan2f(hx,hz)-originYaw+compensation));
+    const float pitch=fabsf(2*(q.y*q.z-q.w*q.x));
+    const float target=38.f*std::clamp((std::max(yaw,pitch)-.10f)/.65f,0.f,1.f);
+    const float decay=stamp ? .045f*float(std::min<ULONGLONG>(now-stamp,80)) : 0.f;
+    extra=std::max(target,extra-decay);
+    stamp=now;evaluated=drawFrame;
+  }
+  const float margin=18.f+extra;
   for (int i=0; i<5; ++i) planes[i].w -= margin;
   if(simulationSession && immersive){
     static ULONGLONG nextReport=0;

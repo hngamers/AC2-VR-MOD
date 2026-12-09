@@ -8,17 +8,17 @@
 
 [Visit the Animus](https://hngamers.github.io/AC2-VR-MOD/) · [Controls](docs/controls.md) · [Testing notes](docs/testing.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/hngamers/AC2-VR-MOD/releases)
 
-## AC2 VR V.2.1 · Out now
+## AC2 VR V.2.1 Hotfix · Out now
 
-First-person rendering now keeps more of the surrounding street visible during head turns and shares depth settings across matching scenery draws. This targets disappearing buildings and flickering surfaces when playing as young Ezio in Florence.
+Young Ezio’s hair and face stay hidden in first person during running and climbing. Third person keeps his full model. The camera now reads its heading from the game camera to prevent scenery jumping between views. Visibility expands during head turns and scales back as the camera catches up. Florence XR simulation covered turning, running and climbing. The hair fix still needs a headset check.
 
 Young Ezio now uses tracked hands and a first-person body in his civilian clothes in Florence. His face and hair are hidden from the first-person camera. Unarmed hits use the same NPC reaction system as melee contact.
 
 With empty hands and triggers released, squeeze both side grips to make fists. Punch with either closed hand. Raise both fists to guard. Release both grips to leave temporary fist mode.
 
-[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v2.1.zip)
+[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v2.1-hotfix.zip)
 
-[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v2.1/AC2.VR.V.2.1.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
+[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v2.1-hotfix/AC2.VR.V.2.1.Hotfix.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
 
 Use the linked release asset. GitHub’s **Code → Download ZIP** contains the website and mod source.
 
