@@ -12,7 +12,7 @@ Both camera modes use the same stereo path. First person anchors the view near E
 
 The active Codex preview and earlier headset build have different input behavior. The Codex preview tests first-person contact feedback. It does not directly apply damage to the specific NPC touched. The earlier build used native attack input. Results from one build should not be carried over to another without retesting.
 
-The native player mesh supplies clothing. The current preview favors hands and forearms by default. An experimental torso setting outside climbing is available to development testers. The separate outfit test used a different build.
+The first-person rig uses the native clothing meshes. V.2 adds the civilian doublet, trousers, sleeves and hands seen in Florence. Matching depends on the active mesh and player position. Other story costumes still need verification.
 
 ## Runtime and distribution
 

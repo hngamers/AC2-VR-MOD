@@ -43,6 +43,10 @@ Lowering the camera does not change collision or detection. Raise the back of yo
 - **Contextual items** — In the current development mapping the selected bracer action uses the left grip for the aim state and left trigger for the charge and release input. The throwing-knife preview uses a fresh trigger press and release away from the chest. These controls are subject to story availability and still require gameplay verification.
 - **Supplies** — Move the selecting hand away from your chest. Tap its trigger for coins or smoke. Bring medicine to your mouth briefly when missing health. A separate experimental build tested a swing-and-release gesture.
 
+## First-person fists
+
+With empty hands and triggers released, squeeze both side grips to make fists. Punch with either closed hand. Raise both fists to guard. Release both grips to leave temporary fist mode. You can also choose Fists on the wheel and squeeze each grip separately.
+
 ## Codex
 
 Click the right stick to open the Codex. If it appears closed, sweep left across the cover. Hold a free trigger at a page edge, move across the spine and release. Reverse to turn back. Use the left stick vertically to select a row and horizontally to adjust. Right-stick click returns to play.

@@ -349,6 +349,8 @@ static int meleeKind(int side){
   return bladeExtension[side]>=.8f?2:0;
 }
 static bool meleeDrawn(){return meleeKind(0) || meleeKind(1);}
+static bool strikingHand(int side){return meleeKind(side) || fistClosed(side);}
+static bool trackingMelee(){return meleeDrawn() || fistClosed(0) || fistClosed(1);}
 static bool weaponEdge(int side,Edge &edge){
   if(swordHand==side){
     edge={XMVector3TransformCoord(vec(0,0,.05f),arms[side].weapon),XMVector3TransformCoord(vec(0,0,swordTip),arms[side].weapon)};
@@ -375,6 +377,7 @@ struct ContactSweep {
 };
 static ContactSweep contacts[2];
 struct FistMotion {
+  float speed=0;
   XMVECTOR previous{},from{},to{};
   ULONGLONG stamp=0;
   bool moving=false;
@@ -388,7 +391,8 @@ static void sampleFist(int i,bool active){
   auto dt=now-m.stamp;
   float travel=length(p-m.previous);
   m.moving=m.stamp && dt>=4 && dt<=110 && travel<.48f && travel>float(dt)*.00095f;
-  if(swings[i].update(m.moving?travel*1000.f/float(dt):0.f,now))
+  m.speed=m.moving?travel*1000.f/float(dt):0.f;
+  if(swings[i].update(m.speed,now))
     contactPulse(i,.28f,22,"fist-swing");
   m.from=m.previous;m.to=m.previous=p;m.stamp=now;
 }
@@ -677,6 +681,44 @@ static bool bindSleeve(Dev *d,UINT n,int reg,ComPtr<IDirect3DVertexBuffer9>& ori
     }
   }
   return SUCCEEDED(d->SetStreamSource(0,m->sleeveBuffer.Get(),0,stride));
+}
+// Young Ezio uses two combined garment palettes and a wrist-relative hand palette.
+enum class EarlyPart {None, Face, Hands, Doublet, Trousers};
+static EarlyPart earlyPart(UINT n,UINT t){
+  if(n==598 && t==892)return EarlyPart::Hands;
+  if(n==1298 && t==1576)return EarlyPart::Doublet;
+  if(n==1594 && t==1631)return EarlyPart::Trousers;
+  if((n==49 && t==69)||(n==54 && t==89)||(n==828 && t==1002)||(n==857 && t==1434))return EarlyPart::Face;
+  return EarlyPart::None;
+}
+static bool youngRig(Dev *d,UINT count,int reg,const XMMATRIX &view,Palette &saved,bool &hasArms,EarlyPart part){
+  auto m=mesh(d,count);
+  if(!m || reg<0 || reg+int(bones*3)>256)return false;
+  const bool trousers=part==EarlyPart::Trousers, handsOnly=part==EarlyPart::Hands;
+  if(trousers){
+    if(!legs(d,count,reg,view,saved,true))return false;
+  }else if(FAILED(d->GetVertexShaderConstantF(reg,&saved.row[0].x,bones*3)))return false;
+  auto out=saved;
+  if(trousers && FAILED(d->GetVertexShaderConstantF(reg,&out.row[0].x,bones*3)))return true;
+  auto inv=XMMatrixInverse(nullptr,view);
+  for(unsigned i=0;i<bones;i++){
+    auto p=m->centre[i];if(!p.w)continue;
+    if(trousers && p.z<=.88f)continue;
+    // The civilian palm and digit centres are relative to a different origin.
+    // Register the middle proximal joint at (+/-.478,-.014,.867).
+    if(handsOnly){p.x-=.003f;p.y+=.060f;p.z+=.930f;}
+    auto pose=shoulderFrame();
+    if(auto joint=transform(p)){pose=*joint;hasArms=true;}
+    else if(handsOnly || (fabsf(p.x)>.27f && p.z>.83f)){
+      auto &arm=arms[p.x>0?0:1];
+      if(arm.valid){pose=handsOnly?arm.hand:p.z<1.19f?arm.lower:arm.upper;hasArms=true;}
+    }else if(p.z<.88f && fabsf(p.x)>.04f && legTime && GetTickCount64()-legTime<120)
+      pose=legPose[p.x>0?0:1][p.z<.485f?0:1];
+    if(handsOnly)pose=XMMatrixTranslation(-.003f,.060f,.930f)*pose;
+    auto rows=XMMatrixTranspose(pose*inv);
+    for(int j=0;j<3;j++)XMStoreFloat4(&out.row[3*i+j],rows.r[j]);
+  }
+  return SUCCEEDED(d->SetVertexShaderConstantF(reg,&out.row[0].x,bones*3)) || trousers;
 }
 static bool apply(Dev *d,UINT count,int reg,const XMMATRIX &viewWorld,Palette &saved,int bracerSide,bool &hasArms){
 

@@ -681,6 +681,7 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
   if(material.sky)viewWorld.r[3]=XMVectorSet(0,0,0,1);
   XMVECTOR skinRoot=XMVectorZero();bool hasSkinRoot=false;
   int waist=-1;
+  auto early=rig::EarlyPart::None;
   localSkinBatch=false;
   if (!reflected && owner && active.bones >= 0) {
     int locationBone=0;
@@ -700,7 +701,14 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       // A rotated hang can move that translation well outside the standing radius.
       if(firstPerson && shiftValid && radius2<10.24f && fabsf(at.z-anchor.z)<3.65f)
         waist=waistSection(dev,meshVertices,meshTriangles);
-      const bool outfit=waist>=0 || ezioPart();
+      if(firstPerson && radius2<2.25f && fabsf(at.z-playerGround)<2.5f){
+        early=rig::earlyPart(meshVertices,meshTriangles);
+        if(early==rig::EarlyPart::Face){
+          if(shiftValid && radius2<.20f && at.z-playerGround>1.12f){pass.hide=true;return true;}
+          early=rig::EarlyPart::None;
+        }
+      }
+      const bool outfit=waist>=0 || ezioPart() || early!=rig::EarlyPart::None;
       bool nearby=radius2<1.44f && fabsf(at.z-anchor.z)<2.25f;
       if(firstPerson && outfit && radius2<10.24f && fabsf(at.z-anchor.z)<3.65f){
         auto part=rig::mesh(dev,meshVertices);
@@ -743,7 +751,7 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
           }
           // Only the hand, sleeve and bracer batches may follow the hanging
           // animation. The rest would put AC2's chase-camera body in the eyes.
-          bool armMesh=pass.bracerSide>=0 || rig::sleeveDraw(meshVertices) ||
+          bool armMesh=early==rig::EarlyPart::Hands || early==rig::EarlyPart::Doublet || pass.bracerSide>=0 || rig::sleeveDraw(meshVertices) ||
             (meshVertices==469 && meshTriangles==693) || (meshVertices==281 && meshTriangles==415);
           if((!showFirstPersonTorso || climbingView()) && !armMesh && (outfit || climbingView())){pass.hide=true;return true;}
           if(simulationSession){
@@ -920,7 +928,7 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       const float surfaceDistance=rig::length(root-XMLoadFloat3(&anchor));
       // Establish co-motion before the guard reaches the hand. Never
       // increase the reach of the actual triangle sweep.
-      bool pretrack=rig::meleeDrawn() && !checkingGun && !codexOpen() && !chestWheelOpen() &&
+      bool pretrack=rig::trackingMelee() && !checkingGun && !codexOpen() && !chestWheelOpen() &&
           !climbPose && !pass.playerSkin && !ezioPart() && movingNpc::enabled();
       if(surfaceDistance<(checkingGun?18.f:(pretrack?3.65f:2.4f))){
         const auto *mesh=rig::mesh(dev,meshVertices);
@@ -935,7 +943,7 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
             const auto& visibleBones=pass.responseRows ? pass.responsePose : palette;
             auto hit=rig::sampleSurface(dev,*mesh,visibleBones,reactionView);
             XMFLOAT3 torso{};
-            bool body=!pass.playerSkin && !ezioPart() && rig::meleeDrawn() &&
+            bool body=!pass.playerSkin && !ezioPart() && rig::trackingMelee() &&
               recoil::locate(*mesh,palette,world,torso);
 
             if(token){
@@ -945,7 +953,7 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
                 if(gauge && int(movingNpc::field(gauge,8))>0)
                   bladeGuard::observe(actor->pos,XMMatrixInverse(nullptr,world)*viewWorld);
               }
-              if(firstPerson && rig::meleeDrawn() && !pass.playerSkin && !ezioPart())
+              if(firstPerson && rig::trackingMelee() && !pass.playerSkin && !ezioPart())
                 movingNpc::skin.observe(token,*mesh,palette,world);
             }
             for(int side=0;side<2;side++){
@@ -967,6 +975,10 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
                                           sweep.samples[sweep.count-1].end-sweep.previous.end,u);
                   XMStoreFloat3(&candidate.travel,XMVector3TransformNormal(delta,toWorld));
                 }
+                if(!sweep.count && rig::fists[side].moving){
+                  const auto &f=rig::fists[side];
+                  XMStoreFloat3(&candidate.travel,XMVector3TransformNormal(f.to-f.from,toWorld));
+                }
                 candidate.hasTorso=body;
                 candidate.torso=torso;
                 candidate.meshKey=recoil::key(*mesh);
@@ -974,14 +986,15 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
                 candidate.observedMs=GetTickCount64();
                 XMStoreFloat3(&candidate.drawOrigin,world.r[3]);
                 XMStoreFloat3(&candidate.paletteOrigin,root);
-                if(body && firstPerson && rig::meleeKind(side) && sweep.kind==rig::meleeKind(side)){
+                if(body && firstPerson && rig::strikingHand(side) &&
+                   (sweep.count?sweep.kind==rig::meleeKind(side):fistClosed(side))){
                   XMFLOAT3 point;
                   XMStoreFloat3(&point,XMVector3TransformCoord(XMLoadFloat3(&candidate.point),toWorld));
                   candidate.actorKey=npcHit::resolveTarget(candidate,drawFrame,point.x,point.y,point.z);
                 }
                 if(rig::pending[side].earlier(candidate.sample,candidate.gap)){
                   movingNpc::skin.pending[side].clear();
-                  if(!token && firstPerson && rig::meleeKind(side) && !pass.playerSkin && !ezioPart())
+                  if(!token && firstPerson && rig::strikingHand(side) && !pass.playerSkin && !ezioPart())
                     movingNpc::skin.observe(0,*mesh,palette,world,side);
                 }
                 rig::pending[side].merge(candidate,toWorld,meshVertices);
@@ -1021,7 +1034,9 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
     }
   }
   if(!pass.playerSkin)viewWorld=reactionView;
-  if(pass.playerSkin && climbPose){
+  if(pass.playerSkin && early!=rig::EarlyPart::None){
+    pass.trackedSkin=rig::youngRig(dev,meshVertices,active.bones,viewWorld,pass.saved,pass.hasArms,early);
+  }else if(pass.playerSkin && climbPose){
     auto levelView=nativeView*rig::swing(gameUp,XMVectorSet(0,1,0,0))*XMMatrixRotationY(-compensation);
     auto forwardInView=XMVector3TransformNormal(actorForward,levelView);
     // A raised native wrist renews the hold after vertical motion stops.
@@ -1341,21 +1356,23 @@ static void finishContacts(){
     bool pulse=rig::enteredFrame[i];rig::enteredFrame[i]=false;
     if(!hit.sample)rig::gates[i].update(false,false,now);
     const bool tracking=movingNpc::enabled();
-    const bool melee=firstPerson && !unarmed && s.kind && s.kind==rig::meleeKind(i);
+    const bool melee=firstPerson && (unarmed ? fistClosed(i) && rig::fists[i].stamp :
+        s.kind && s.kind==rig::meleeKind(i));
+    const float speed=unarmed?rig::fists[i].speed:s.speed;
     if(tracking && melee && moving)
       movingNpc::skin.resolve(hit,i);
     const unsigned entry=tracking?movingNpc::processContact(hit,i,unarmed?0:s.kind,
-        unarmed?0.f:s.speed,moving,pulse):0;
+        speed,moving,pulse):0;
     // A scenery pulse may consume the general haptic gate just before the
     // character entry. The actor gate already requires separation to rearm.
     const bool actorEntry=entry && melee && hit.motionToken==entry && !hit.ambiguous &&
-        std::isfinite(s.speed) && s.speed>0 && movingNpc::listeners::active();
+        std::isfinite(speed) && speed>0 && movingNpc::listeners::active();
     if((pulse || actorEntry) && moving && melee)
     {
       static npcHit::Delivery delivery;
       LARGE_INTEGER attempt{};QueryPerformanceCounter(&attempt);
       bool submitted=npcHit::contactReady(tracking,pulse,hit.motionToken,entry)
-          && delivery.send(hit,drawFrame,now,i,s.speed);
+          && delivery.send(hit,drawFrame,now,i,speed);
       bool lethal=false,damaged=false,gameOwned=false;
       const bool direct=!submitted && !npcHit::provider.load() && tracking &&
           actorEntry && movingNpc::listeners::strike(entry,lethal,damaged,gameOwned);
@@ -1366,7 +1383,8 @@ static void finishContacts(){
         poses.erase(std::remove_if(poses.begin(),poses.end(),[entry](const auto& f){
           return f.world==movingNpc::world && f.token==entry && !f.lethal;
         }),poses.end());
-      }else if(direct)recoil::beginReaction(entry,lethal,damaged,hit,s.speed);
+      }else if(direct)recoil::beginReaction(entry,lethal,damaged,hit,speed);
+      if(unarmed && simulationSession)note("VR fist hand=%d token=%u speed=%.2f direct=%d native=%d damaged=%d",i,entry,speed,direct,gameOwned,damaged);
       if(simulationSession)
         note("VR sword provider=%d owner=%llu submitted=%d trackedEntry=%u frame=%llu hand=%d observedMs=%llu attemptQpc=%lld first=%d direct=%d",npcHit::provider.load()!=nullptr,hit.actorKey,submitted,entry,hit.observedFrame,i,hit.observedMs,attempt.QuadPart,firstPerson,direct);
     }

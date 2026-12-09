@@ -7,7 +7,7 @@
 | Stereo gameplay | XR Sim submitted binocular scenes in both perspectives. Earlier headset feedback confirmed gameplay. | Current build in-headset clarity, startup clouds, water, visibility and loading screen |
 | Wardrobe | A separate Rome test switched Plain → Medici → Venetian → Auditore → Plain. Left and right eye captures showed the cloth change. Tuscany offered only Plain. | Armor, dyes, complete story outfits and progression across saves |
 | Climbing | A Tuscany market ladder ascent reached the rooftop in simulation. | Other ladders, ledges, hand placement and comfort |
-| Body and controls | A tester reported working controllers and fingers. Current Codex defaults to hands and forearms. | Newest wrist alignment, torso clipping and controller vibration |
+| Body and controls | V.2 XR simulation showed tracked hands in civilian Florence and later Tuscany. Two NPCs registered a change from 6 to 2 after fist contact. | Physical headset alignment, story outfit changes and fist feedback |
 | Codex | Simulator captures show the closed book, open spread and page turn. | Readability, reach and height calibration on hardware |
 | Combat | A development build exposes contact feedback. | Reliable contact-specific damage is unfinished |
 | Inventory | A separate test showed coin deduction and a smoke effect. Medicine input registered at full health. | Healing with missing health, item depletion and parity with the main preview |

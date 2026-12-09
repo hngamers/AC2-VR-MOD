@@ -1,5 +1,11 @@
 # Development log
 
+## 9 December 2026 · AC2 VR V.2
+
+- Young Ezio now uses tracked hands and a first-person body in his civilian clothes in Florence. His face and hair are hidden from the first-person camera. Unarmed hits use the same NPC reaction system as melee contact.
+- With empty hands and triggers released, squeeze both side grips to make fists. Punch with either closed hand. Raise both fists to guard. Release both grips to leave temporary fist mode.
+- Tested in XR simulation in Florence and Tuscany. Physical headset confirmation is pending.
+
 ## 8 December 2026 · AC2 VR V.1 released
 
 - Download the Windows mod from the release section and launch it with RUN.bat.

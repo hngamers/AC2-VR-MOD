@@ -171,6 +171,7 @@ static void resetClimb(){
   supportMask=0;catchUntil=0;
   for(auto &s:supports){s={};s.down=true;}
 }
+static bool fistMode();
 static bool climbInput(XrVector2f &move,ULONGLONG now){
   if(!firstPersonView() || swordHand>=0 || itemHand>=0 || pistolEquipped ||
      bladeExtension[0]>.1f || bladeExtension[1]>.1f){
@@ -187,7 +188,7 @@ static bool climbInput(XrVector2f &move,ULONGLONG now){
   bool attached=usingClimbPose();
   for(int i=0;i<2;i++){
     auto &s=supports[i];const auto &h=hands[i];
-    float grip=(fistsSelected || swordDropped)?h.trigger:std::max(h.squeeze,h.trigger);
+    float grip=(fistMode() || swordDropped)?h.trigger:std::max(h.squeeze,h.trigger);
     if(grip<.32f){
       if(attached)s.until=0;
       s.down=s.armed=s.latched=false;s.lost=0;
@@ -363,8 +364,10 @@ static bool setupNavigation() {
   return true;
 }
 bool crouchHeld=false, fistsSelected=false;
+static bool temporaryFists=false;
+static bool fistMode(){return fistsSelected || temporaryFists;}
 bool fistClosed(int i){
-  return fistsSelected && firstPersonView() && swordHand<0 && itemHand<0 &&
+  return fistMode() && firstPersonView() && swordHand<0 && itemHand<0 &&
     !pistolEquipped && hands[i].squeeze>.65f && hands[i].trigger<.40f && !grabbingCharacter(i);
 }
 static bool turnPending,combatTurn;
@@ -392,6 +395,7 @@ static void applyCameraTurn(){
     remainderX = 0;
 }
 static void updateNavigation() {
+  if(!firstPersonView() || chestWheelOpen() || codexOpen())temporaryFists=false;
   turnPending=false;crouchHeld=false;
   static ULONGLONG prev = 0;
   auto now = GetTickCount64();
@@ -462,6 +466,16 @@ static void updateNavigation() {
     wheelNeedsNeutral=fabsf(movement.x)>.2f || fabsf(movement.y)>.2f || fabsf(look.x)>.2f || fabsf(look.y)>.2f;
     movement={};look={};
   }
+  // Before the inventory unlocks, closing both empty hands enters a temporary
+  // boxing stance. Release both to restore the usual talk and walk controls.
+  if(!firstPersonView() || swordHand>=0 || itemHand>=0 || pistolEquipped ||
+     bladeExtension[0]>.1f || bladeExtension[1]>.1f || grabbingHand>=0 ||
+     usingClimbPose() || shopVisible() || swordDropped ||
+     (hands[0].squeeze<.35f && hands[1].squeeze<.35f))temporaryFists=false;
+  else if(hands[0].squeeze>.65f && hands[1].squeeze>.65f &&
+          hands[0].trigger<.35f && hands[1].trigger<.35f &&
+          (hands[0].grip.locationFlags&3)==3 && (hands[1].grip.locationFlags&3)==3)
+    temporaryFists=true;
   // Gameplay never copies left-stick strafing into camera yaw.
   crouchHeld=firstPersonView() && look.y<-.66f && fabsf(look.x)<.58f && !usingClimbPose();
   bool pulling=climbInput(movement,now);
@@ -539,7 +553,7 @@ static void updateNavigation() {
   const bool block=(drawn && (guardGrip || swordAcrossChest())) || (fistClosed(0) && fistClosed(1) && hands[0].grip.pose.position.y>eyes[0].pose.position.y-.24f && hands[1].grip.pose.position.y>eyes[0].pose.position.y-.24f);
   if(block!=guarding && simulationSession)note("sword guard=%d sword=%d short=%d blade=%d knives=%d",block,swordHand,shortSword,bladeOut,heldItem==WheelItem::Knives);
   guarding=block;
-  bool talk=hands[1].squeeze>.75f && !drawn && (!firstPersonView() || !fistsSelected);
+  bool talk=hands[1].squeeze>.75f && !drawn && (!firstPersonView() || !fistMode());
   if(handClimbing(1) || pulling || grabbingHand>=0 || swordDropped)talkBefore=true;
   if(talk && !talkBefore){talkUntil=now+120;shopCheckUntil=now+4500;}
   talkBefore=talk;
@@ -559,7 +573,7 @@ static void updateNavigation() {
   if(!attackWasDown && actionHeld[6])contactPulse(1,.78f,54,"third-attack");
   gameButton(1,walk || jumping || (pulling && !usingClimbPose()));
   gameButton(2,push);
-  bool highProfile=run || !handClimbing(0) && (!firstPersonView() || !fistsSelected) && hands[0].squeeze>.75f && (!pistolEquipped || !firstPersonView());
+  bool highProfile=run || !handClimbing(0) && (!firstPersonView() || !fistMode()) && hands[0].squeeze>.75f && (!pistolEquipped || !firstPersonView());
   gameButton(3,jumping || grabbingHand>=0 || (firstPersonView() && now<throwPress) || guarding || (!usingClimbPose() && (pulling || highProfile)));
   bool thirdTrigger=!firstPersonView() && hands[0].trigger>(thirdTriggerBefore?.35f:.75f);
   thirdSword(thirdTrigger,now);

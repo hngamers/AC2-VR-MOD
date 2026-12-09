@@ -25,13 +25,14 @@ static bool fitUpperLegs(Dev* d,UINT n,int reg,const XMMATRIX& view,Palette& sav
   if(ok && simulationSession){static bool once=false;if(!once){once=true;note("upper leg panel %u",n);}}
   return ok;
 }
-static bool legs(Dev *d,UINT n,int reg,const XMMATRIX &view,Palette &saved){
+static bool legs(Dev *d,UINT n,int reg,const XMMATRIX &view,Palette &saved,bool mixed=false){
   auto *m=mesh(d,n);
   if(!m || reg<0 || reg+int(bones*3)>256 ||
      FAILED(d->GetVertexShaderConstantF(reg,&saved.row[0].x,bones*3)))return false;
   int ankleBone[2]={-1,-1};float nearest[2]={1,1};
   for(unsigned i=0;i<bones;i++){
     auto &v=m->centre[i];if(!v.w)continue;
+    if(mixed && v.z>.42f)continue;
     if(v.z<-.05f || v.z>.68f || fabsf(v.x)>.41f)return false;
     int side=v.x>0?0:1;
     float delta=fabsf(v.z-.075f)+fabsf(v.y-.044f);
@@ -74,6 +75,7 @@ static bool legs(Dev *d,UINT n,int reg,const XMMATRIX &view,Palette &saved){
     auto &v=m->centre[i];if(!v.w)continue;
     int side=v.x>0?0:1;
     auto pose=v.z<.16f?feet[side]:v.z<.485f?shins[side]:thighs[side];
+    if(mixed && v.z>.88f)pose=shoulderFrame();
     auto rows=XMMatrixTranspose(pose*inv);
     for(int j=0;j<3;j++)XMStoreFloat4(&out.row[3*i+j],rows.r[j]);
   }

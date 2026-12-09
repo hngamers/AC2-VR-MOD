@@ -22,7 +22,7 @@ foreach($rel in @('bin/d3d9.dll','tools/XR_SIM_XR_Tape/runtime/x86/openxr_loader
 if(Get-Game){throw 'Close the running Assassin''s Creed II session before starting VR.'}
 if(!(Test-Path -LiteralPath $exe)){throw "Game executable missing at $exe"}
 if((Get-Sha256 $exe) -ne 'A4BA454B0E2A9190A42DB631574B694CC0DBDCEC750106C1B0364B70A6E4D17E'){throw 'This camera build requires the tested Steam AC2 executable.'}
-if($Check){Write-Host 'AC2 VR V.1 files and Steam executable verified.';exit 0}
+if($Check){Write-Host 'AC2 VR V.2 files and Steam executable verified.';exit 0}
 [void][IO.Directory]::CreateDirectory((Join-Path $root 'logs'))
 $installedHere=$false
 $lease=[IO.File]::Open((Join-Path $root 'logs\launcher.lock'),'OpenOrCreate','ReadWrite','None')
