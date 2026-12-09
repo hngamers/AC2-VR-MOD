@@ -2,9 +2,9 @@
 
 ## 9 December 2026 · AC2 VR V.2
 
-- Young Ezio now uses tracked hands and a first-person body in his civilian clothes in Florence. His face and hair are hidden from the first-person camera. Unarmed hits use the same NPC reaction system as melee contact.
-- With empty hands and triggers released, squeeze both side grips to make fists. Punch with either closed hand. Raise both fists to guard. Release both grips to leave temporary fist mode.
-- Tested in XR simulation in Florence and Tuscany. Physical headset confirmation is pending.
+- Restored first-person body proportions, arm tracking and VR hands for young Ezio in his civilian clothes. V.1 missed this model because the mod only recognized his later outfit.
+- Physical melee combat works with bare fists. A tracked punch triggers the NPC's hit reaction and reduces their health without a second swing from Ezio.
+- XR simulation confirmed body tracking in Florence and Tuscany. Two NPCs each went from 6 health to 2 after a punch. Headset confirmation is pending.
 
 ## 8 December 2026 · AC2 VR V.1 released
 
