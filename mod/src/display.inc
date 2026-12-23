@@ -45,9 +45,11 @@ static bool prepareDisplay() {
 static bool displayReady;
 static void drawDisplay(int side,unsigned index,bool room) {
   const auto &e=eyes[side];auto p=e.pose.position;auto q=e.pose.orientation;
+  static const float sharp=std::clamp(int(GetPrivateProfileIntW(
+      L"Display",L"SharpenPercent",40,L".\\AC2 VR\\camera.ini")),0,100)*.01f;
   RoomView params={{p.x-origin.x,p.y-origin.y,p.z-origin.z,room?1.f:0.f},
       {q.x,q.y,q.z,q.w},{tanf(e.fov.angleLeft),tanf(e.fov.angleRight),
-      tanf(e.fov.angleUp),tanf(e.fov.angleDown)},{cosf(originYaw),sinf(originYaw),0,0}};
+      tanf(e.fov.angleUp),tanf(e.fov.angleDown)},{cosf(originYaw),sinf(originYaw),sharp,0}};
   ctx->UpdateSubresource(roomBuffer.Get(),0,nullptr,&params,0,0);
   ctx->PSSetConstantBuffers(0,1,roomBuffer.GetAddressOf());
   D3D11_VIEWPORT viewport{0,0,float(outputWidth[side]),float(outputHeight[side]),0,1};

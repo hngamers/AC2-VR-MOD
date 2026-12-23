@@ -53,7 +53,7 @@ float4 display(Raster v) : SV_Target {
     float3 b = eye.Load(int3(min(p+int2(0,1),hi),0)).rgb;
     float3 lo = min(center.rgb,min(min(l,r),min(t,b)));
     float3 high = max(center.rgb,max(max(l,r),max(t,b)));
-    float3 color = clamp(center.rgb + .32*(center.rgb-(l+r+t+b)*.25),lo,high);
+    float3 color = clamp(center.rgb + heading.z*(center.rgb-(l+r+t+b)*.25),lo,high);
 #ifdef ENCODE_BY_RTV
     color = lerp(color/12.92,pow(max((color+.055)/1.055,0),2.4),step(.04045,color));
 #endif

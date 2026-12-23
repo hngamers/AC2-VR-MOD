@@ -62,6 +62,10 @@ static bool started, attempted, render;
 static unsigned stereoDraws;
 static UINT frameW, frameH;
 static DWORD worldAnisotropy=1;
+static bool extendedDevice=false;
+static int displayOption(const wchar_t* name,int def){
+  return int(GetPrivateProfileIntW(L"Display",name,def,L".\\AC2 VR\\camera.ini"));
+}
 static UINT desktopW,desktopH;
 static ComPtr<IDirect3DSurface9> desktopBack,largeBack,largeDepth;
 static bool onLargeTarget;
@@ -72,6 +76,7 @@ static ComPtr<IDirect3DSurface9> litTarget,cleanScene;
 static bool litWritten,cleanReady,cleanComposited;
 static unsigned litStart,litRank,bestRank;
 static void drawBook(Dev*,bool);
+namespace whiteRobes { static bool active(); }
 static float sceneC=1.00001f,sceneZ=-.04f;
 static void storeLitScene(Dev *d){
   if(!litWritten || !litTarget)return;
@@ -83,7 +88,7 @@ static void storeLitScene(Dev *d){
     if(traced++<32)note("scene pass score=%u draws=%u output=%d",score,stereoDraws-litStart,litTarget.Get()==sceneOutput);
   }
   if(cleanReady && score<bestRank)return;
-  if((codexOpen() || heldItem==WheelItem::Knives) && !calibrating())drawBook(d,true);
+  if(!calibrating())drawBook(d,true);
   if(!cleanScene){
     D3DSURFACE_DESC desc{};litTarget->GetDesc(&desc);
     if(FAILED(d->CreateRenderTarget(desc.Width,desc.Height,desc.Format,D3DMULTISAMPLE_NONE,0,FALSE,&cleanScene,nullptr)))return;
@@ -721,6 +726,13 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       }
       const bool outfit=waist>=0 || ezioPart() || early!=rig::EarlyPart::None;
       bool nearby=radius2<1.44f && fabsf(at.z-anchor.z)<2.25f;
+      // This Rome outfit panel crosses the first-person eye line. Match the
+      // skinned draw identified in the eye captures and its local player.
+      if(whiteRobes::active() && meshVertices==543 && meshTriangles==711 &&
+         active.bones==120 && nearby){
+        if(simulationSession){static bool once=false;if(!once){once=true;note("white robes replaced Rome collar");}}
+        pass.hide=true;return true;
+      }
       if(firstPerson && outfit && radius2<10.24f && fabsf(at.z-anchor.z)<3.65f){
         auto part=rig::mesh(dev,meshVertices);
         // The separate native poison insert follows the animated wrist even
@@ -1328,7 +1340,7 @@ template <class Draw> static HRESULT drawBoth(Dev *d, Draw draw) {
     if (FAILED(hr = d->SetViewport(&vp)) ||
         FAILED(hr = d->SetVertexShaderConstantF(active.wvp, &pass.matrix[i]._11,
                                                 4)) ||
-        FAILED(hr = draw()))
+        FAILED(hr = (whiteRobes::active() && pass.playerSkin && pass.bracerSide<0 ? S_OK : draw())))
       break;
     if(i==1 && pass.trackedSkin && meshVertices==84 && rig::triangleCount==130 && !climbPose)
       rightHandDrawn=true;
@@ -1397,6 +1409,10 @@ static void finishContacts(){
         std::isfinite(speed) && speed>0 && movingNpc::listeners::active();
     if((pulse || actorEntry) && moving && melee)
     {
+      if(unarmed){
+        if(actorEntry)meleeFeedback(i,true);
+        continue;
+      }
       static npcHit::Delivery delivery;
       LARGE_INTEGER attempt{};QueryPerformanceCounter(&attempt);
       bool submitted=npcHit::contactReady(tracking,pulse,hit.motionToken,entry)
@@ -1499,7 +1515,7 @@ template <class Submit> static HRESULT framePresent(Dev *d, Submit submit) {
   yawSampled=false;rightHandDrawn=false;
   if((!render || !owner) && bookOpen)codexToggle();
   bladeFrame(render && firstPerson && shiftValid && !codexOpen() && !shopVisible(),owner);
-  if(!render || !validOwner || !firstPerson)resetBodyPose();
+  if(!validOwner || !firstPerson)resetBodyPose();
   if(render && owner && firstPerson)rig::frame(playerGround-anchor.z);
   else rig::havePalms=false;
   bladeGuard::publish(render && owner && firstPerson && shiftValid && !climbingView() &&
@@ -1668,7 +1684,28 @@ static HRESULT WINAPI onCreate(Factory *f, UINT adapter, D3DDEVTYPE type,
   // each draw.
   auto settings = *pp;
   settings.PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
-  auto hr = createDevice(f, adapter, type, hwnd, flags & ~D3DCREATE_PUREDEVICE,
+  HRESULT hr=E_FAIL;
+  if(!started && displayOption(L"SharedGPU",1)){
+    auto makeEx=reinterpret_cast<decltype(&Direct3DCreate9Ex)>(
+        GetProcAddress(system9(),"Direct3DCreate9Ex"));
+    ComPtr<IDirect3D9Ex> factory;
+    if(makeEx && SUCCEEDED(makeEx(D3D_SDK_VERSION,&factory))){
+      D3DDISPLAYMODEEX mode{sizeof(D3DDISPLAYMODEEX),settings.BackBufferWidth,
+          settings.BackBufferHeight,settings.FullScreen_RefreshRateInHz,
+          settings.BackBufferFormat,D3DSCANLINEORDERING_PROGRESSIVE};
+      IDirect3DDevice9Ex* ex=nullptr;
+      auto trial=settings;
+      hr=factory->CreateDeviceEx(adapter,type,hwnd,flags & ~D3DCREATE_PUREDEVICE,
+          &trial,trial.Windowed?nullptr:&mode,&ex);
+      if(SUCCEEDED(hr)){
+        settings=trial;
+        *out=ex;
+        extendedDevice=true;
+        note("D3D9Ex queue limit 1 result=%lx",ex->SetMaximumFrameLatency(1));
+      }else note("D3D9Ex unavailable %lx, using D3D9",hr);
+    }
+  }
+  if(FAILED(hr)) hr = createDevice(f, adapter, type, hwnd, flags & ~D3DCREATE_PUREDEVICE,
                          &settings, out);
   if (FAILED(hr)) {
     note("immediate creation failed %lx; retrying original", hr);
@@ -1684,7 +1721,7 @@ static HRESULT WINAPI onCreate(Factory *f, UINT adapter, D3DDEVTYPE type,
     primary = *out;
     D3DCAPS9 caps{};
     if(SUCCEEDED(primary->GetDeviceCaps(&caps)) && (caps.TextureFilterCaps&D3DPTFILTERCAPS_MINFANISOTROPIC))
-      worldAnisotropy=std::min<DWORD>(8,caps.MaxAnisotropy);
+      worldAnisotropy=std::min<DWORD>(std::clamp(displayOption(L"Anisotropy",16),1,16),caps.MaxAnisotropy);
     attempted=true;
     started=startXR(pp->BackBufferWidth,pp->BackBufferHeight);
     if(started)installStereoVisibility();

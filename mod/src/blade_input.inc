@@ -21,16 +21,21 @@ enum class GunPhase {Idle,Aiming,Charging};
 static GunPhase gunPhase=GunPhase::Idle;
 bool pistolAiming(){return gunPhase!=GunPhase::Idle;}
 static bool previousFire;
+static bool pistolReleasePending;
+static ULONGLONG pistolChargeStarted;
 static bool pistolFrame(bool active){
   const auto &h=hands[0];
   bool fire=h.trigger>(previousFire?.35f:.70f);
-  bool aim=active && pistolEquipped && (fire || h.squeeze>.70f) &&
+  auto now=GetTickCount64();
+  if(!fire && pistolAttackPressed)pistolReleasePending=true;
+  bool aim=active && pistolEquipped && (fire || h.squeeze>.70f || pistolAttackPressed) &&
            (h.grip.locationFlags&3)==3 && swordHand<0 && !chestWheelOpen();
   // AC II charges its selected weapon while the action is held. Release
   // the game input exactly once, including a lost pose or interrupted draw.
-  if(pistolAttackPressed && (!aim || !fire)){
+  if(pistolAttackPressed && (!aim || (pistolReleasePending && now-pistolChargeStarted>=850))){
     if(nativeWeaponButton(bladeAttackPressed || actionHeld[6])){
       pistolAttackPressed=false;
+      pistolReleasePending=false;
       if(active && aim && !fire)contactPulse(0,.82f,58,"pistol-release");
       if(simulationSession)note("pistol input released, sight overlap=%d",gunTargetInSights());
     }
@@ -38,8 +43,9 @@ static bool pistolFrame(bool active){
   if(!aim){
     gunPhase=GunPhase::Idle;
   }else{
-    if(fire && !previousFire && nativeWeaponButton(true)){
+    if(!pistolAttackPressed && fire && !previousFire && nativeWeaponButton(true)){
       pistolAttackPressed=true;
+      pistolChargeStarted=now;
       if(simulationSession)note("pistol input held");
     }
     gunPhase=pistolAttackPressed?GunPhase::Charging:GunPhase::Aiming;
@@ -48,6 +54,18 @@ static bool pistolFrame(bool active){
 }
 #include "held_items.inc"
 static ULONGLONG releaseAttackAt=0;
+bool requestNativePunch(int side){
+  static ULONGLONG nextPunch=0;
+  auto now=GetTickCount64();
+  if(!fistClosed(side) || !ownedWindow() || nativeAttackDown || now<nextPunch)return false;
+  bladeMouse(true);
+  if(!nativeAttackDown)return false;
+  releaseAttackAt=now+90;
+  nextPunch=now+170;
+  contactPulse(side,.66f,55,"punch");
+  note("native punch hand=%d",side);
+  return true;
+}
 #ifdef AC2VR_CONTACT_TRIAL
 static ULONGLONG trackedPoseUntil=0;
 bool contactPoseActive(){

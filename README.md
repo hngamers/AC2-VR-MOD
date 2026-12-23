@@ -8,7 +8,13 @@
 
 [Visit the Animus](https://hngamers.github.io/AC2-VR-MOD/) · [Controls](docs/controls.md) · [Testing notes](docs/testing.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/hngamers/AC2-VR-MOD/releases)
 
-## AC2 VR V.2.1 Hotfix · Out now
+## AC2 VR v3.0 · Out now
+
+Choose White robes on the Camera page of the VR settings book for Ezio’s new first-person body, tracked arms and hands. Choose Native to return to the equipped outfit.
+
+With the hidden pistol unlocked and ammunition available, bring your right controller to your chest and hold the right trigger to open the weapon wheel. Point the right stick at the pistol (upper right), then release the right trigger to equip it. Hold the left grip and aim your left wrist at a guard. Hold the left index trigger to charge, then release it to fire. The recorded Rome shot used about three seconds of charge.
+
+One shot brought down an armored guard in the Rome XR Sim test. The clip shows the first-person shot and cuts to a third-person view of the fallen guard. [Watch the Rome test.](https://hngamers.github.io/AC2-VR-MOD/assets/rome-wrist-pistol-v3.mp4)
 
 Young Ezio’s hair and face stay hidden in first person during running and climbing. Third person keeps his full model. The camera now reads its heading from the game camera to prevent scenery jumping between views. Visibility expands during head turns and scales back as the camera catches up. Florence XR simulation covered turning, running and climbing. The hair fix still needs a headset check.
 
@@ -16,9 +22,9 @@ Young Ezio now uses tracked hands and a first-person body in his civilian clothe
 
 With empty hands and triggers released, squeeze both side grips to make fists. Punch with either closed hand. Raise both fists to guard. Release both grips to leave temporary fist mode.
 
-[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v2.1-hotfix.zip)
+[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v3.0.zip)
 
-[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v2.1-hotfix/AC2.VR.V.2.1.Hotfix.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
+[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v3.0/AC2.VR.v3.0.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
 
 Use the linked release asset. GitHub’s **Code → Download ZIP** contains the website and mod source.
 

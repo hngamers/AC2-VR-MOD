@@ -147,6 +147,21 @@ public:
                                IDirect3DTexture9 **ppTexture,
                                HANDLE *pSharedHandle) override {
     if(Usage&(D3DUSAGE_RENDERTARGET|D3DUSAGE_DEPTHSTENCIL))sceneDimensions(Width,Height);
+    if(extendedDevice && Pool==D3DPOOL_MANAGED){
+      // Compressed video textures require complete 4x4 blocks at level zero.
+      bool compressed=Format==D3DFMT_DXT1 || Format==D3DFMT_DXT2 ||
+          Format==D3DFMT_DXT3 || Format==D3DFMT_DXT4 || Format==D3DFMT_DXT5;
+      if(compressed && ((Width|Height)&3)){
+        static unsigned logged=0;
+        if(logged++<3)note("align compressed texture %ux%u",Width,Height);
+        Width=(Width+3u)&~3u;
+        Height=(Height+3u)&~3u;
+      }
+      HRESULT result=device->CreateTexture(Width,Height,Levels,Usage|D3DUSAGE_DYNAMIC,
+          Format,D3DPOOL_DEFAULT,ppTexture,pSharedHandle);
+      if(FAILED(result))note("texture error %lx size %ux%u format %x usage %lx",result,Width,Height,Format,Usage);
+      return result;
+    }
     return device->CreateTexture(Width, Height, Levels, Usage, Format, Pool,
                                  ppTexture, pSharedHandle);
   }
@@ -155,6 +170,10 @@ public:
                                      D3DPOOL Pool,
                                      IDirect3DVolumeTexture9 **ppVolumeTexture,
                                      HANDLE *pSharedHandle) override {
+    if(extendedDevice && Pool==D3DPOOL_MANAGED){
+      Pool=D3DPOOL_DEFAULT;
+      Usage|=D3DUSAGE_DYNAMIC;
+    }
     return device->CreateVolumeTexture(Width, Height, Depth, Levels, Usage,
                                        Format, Pool, ppVolumeTexture,
                                        pSharedHandle);
@@ -163,6 +182,10 @@ public:
                                    D3DFORMAT Format, D3DPOOL Pool,
                                    IDirect3DCubeTexture9 **ppCubeTexture,
                                    HANDLE *pSharedHandle) override {
+    if(extendedDevice && Pool==D3DPOOL_MANAGED){
+      Pool=D3DPOOL_DEFAULT;
+      Usage|=D3DUSAGE_DYNAMIC;
+    }
     return device->CreateCubeTexture(EdgeLength, Levels, Usage, Format, Pool,
                                      ppCubeTexture, pSharedHandle);
   }
@@ -170,6 +193,9 @@ public:
                                     D3DPOOL Pool,
                                     IDirect3DVertexBuffer9 **ppVertexBuffer,
                                     HANDLE *pSharedHandle) override {
+    if(extendedDevice && Pool==D3DPOOL_MANAGED){
+      Pool=D3DPOOL_DEFAULT;
+    }
     return device->CreateVertexBuffer(Length, Usage, FVF, Pool, ppVertexBuffer,
                                       pSharedHandle);
   }
@@ -177,6 +203,9 @@ public:
                                    D3DPOOL Pool,
                                    IDirect3DIndexBuffer9 **ppIndexBuffer,
                                    HANDLE *pSharedHandle) override {
+    if(extendedDevice && Pool==D3DPOOL_MANAGED){
+      Pool=D3DPOOL_DEFAULT;
+    }
     return device->CreateIndexBuffer(Length, Usage, Format, Pool, ppIndexBuffer,
                                      pSharedHandle);
   }

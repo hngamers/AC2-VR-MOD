@@ -64,7 +64,7 @@ static void calibrationTexture(Dev*d){
   int key=cal.complete?1000+cal.cm:cal.status*100+int(cal.progress*20);
   if(calPanel && calPanelKey==key)return;
   const int w=1280,h=720;
-  if(!calPanel && FAILED(d->CreateTexture(w,h,1,0,D3DFMT_X8R8G8B8,D3DPOOL_MANAGED,&calPanel,nullptr)))return;
+  if(!calPanel && FAILED(d->CreateTexture(w,h,1,extendedDevice?D3DUSAGE_DYNAMIC:0,D3DFMT_X8R8G8B8,extendedDevice?D3DPOOL_DEFAULT:D3DPOOL_MANAGED,&calPanel,nullptr)))return;
   BITMAPINFO info{};info.bmiHeader={sizeof(BITMAPINFOHEADER),w,-h,1,32,BI_RGB};
   void *bits=nullptr;HDC dc=CreateCompatibleDC(nullptr);auto bmp=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&bits,nullptr,0);
   if(!bmp || !bits){if(bmp)DeleteObject(bmp);DeleteDC(dc);return;}

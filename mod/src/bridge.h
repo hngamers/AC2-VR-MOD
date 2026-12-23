@@ -33,6 +33,7 @@ extern HandSample hands[2];
 extern float bladeExtension[2];
 void bladeFrame(bool active,uintptr_t owner);
 void bladePresent(int side);
+bool requestNativePunch(int side);
 
 extern int swordHand;
 void swordPresent(bool isShort);

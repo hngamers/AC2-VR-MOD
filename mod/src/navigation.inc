@@ -120,7 +120,7 @@ static bool updateChestWheel(XrVector2f move,XrVector2f look,ULONGLONG now){
   bool wasOpen=chestWheelOpen();
   for(int i=0;i<2;i++){
     bool down=hands[i].trigger>(wheelTrigger[i]?.35f:.75f);
-    if(firstPersonView() && !wasOpen && wheelHand<0 && down && !wheelTrigger[i] && !grabbingCharacter(i) && handAtChest(i) && sendScan(0x10,true)){
+    if(firstPersonView() && !wasOpen && wheelHand<0 && down && !wheelTrigger[i] && !grabbingCharacter(i) && hands[i].squeeze<.55f && handAtChest(i) && sendScan(0x10,true)){
       wheelHand=i;wheelStarted=now;wheelMoved=0;wheelDirection={};
       highlightedSector=-1;highlightTime=0;
       if(simulationSession)note("chest wheel opened hand=%d",i);
@@ -282,7 +282,12 @@ static bool waitForGrabRelease[2]{};
 static XrVector3f grabStart{};
 static XrVector2f throwDirection{};
 static ULONGLONG throwUntil,throwRelease,throwPress;
+static bool releaseFistsKey=false;
+static void releaseFistsShortcut(){
+  if(releaseFistsKey && sendScan(0x05,false))releaseFistsKey=false;
+}
 static void clearGameButtons(){
+  releaseFistsShortcut();
   guarding=false;grabbingHand=-1;jumpUntil=0;jumpHeld=false;
   resetClimb();
   closeChestWheel(false);wheelTrigger[0]=wheelTrigger[1]=true;
@@ -368,7 +373,7 @@ static bool temporaryFists=false;
 static bool fistMode(){return fistsSelected || temporaryFists;}
 bool fistClosed(int i){
   return fistMode() && firstPersonView() && swordHand<0 && itemHand<0 &&
-    !pistolEquipped && hands[i].squeeze>.65f && hands[i].trigger<.40f && !grabbingCharacter(i);
+    !pistolEquipped && hands[i].squeeze>.65f && !grabbingCharacter(i);
 }
 static bool turnPending,combatTurn;
 static float turnX;
@@ -395,6 +400,7 @@ static void applyCameraTurn(){
     remainderX = 0;
 }
 static void updateNavigation() {
+  releaseFistsShortcut();
   if(!firstPersonView() || chestWheelOpen() || codexOpen())temporaryFists=false;
   turnPending=false;crouchHeld=false;
   static ULONGLONG prev = 0;
@@ -468,14 +474,18 @@ static void updateNavigation() {
   }
   // Before the inventory unlocks, closing both empty hands enters a temporary
   // boxing stance. Release both to restore the usual talk and walk controls.
+  bool wasBoxing=temporaryFists;
   if(!firstPersonView() || swordHand>=0 || itemHand>=0 || pistolEquipped ||
      bladeExtension[0]>.1f || bladeExtension[1]>.1f || grabbingHand>=0 ||
      usingClimbPose() || shopVisible() || swordDropped ||
      (hands[0].squeeze<.35f && hands[1].squeeze<.35f))temporaryFists=false;
   else if(hands[0].squeeze>.65f && hands[1].squeeze>.65f &&
-          hands[0].trigger<.35f && hands[1].trigger<.35f &&
+
           (hands[0].grip.locationFlags&3)==3 && (hands[1].grip.locationFlags&3)==3)
     temporaryFists=true;
+
+  if(temporaryFists && !wasBoxing && !fistsSelected && !releaseFistsKey)
+    releaseFistsKey=sendScan(0x05,true);
   // Gameplay never copies left-stick strafing into camera yaw.
   crouchHeld=firstPersonView() && look.y<-.66f && fabsf(look.x)<.58f && !usingClimbPose();
   bool pulling=climbInput(movement,now);

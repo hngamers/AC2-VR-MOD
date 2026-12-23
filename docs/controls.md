@@ -52,3 +52,9 @@ With empty hands and triggers released, squeeze both side grips to make fists. P
 Click the right stick to open the Codex. If it appears closed, sweep left across the cover. Hold a free trigger at a page edge, move across the spine and release. Reverse to turn back. Use the left stick vertically to select a row and horizontally to adjust. Right-stick click returns to play.
 
 Choose T-pose in Camera or hold both grips for about a second with the book open. Clear the space around you, stand upright and hold both arms out at shoulder height for two seconds. Right-stick click cancels. Check your runtime floor height first. Gameplay continues during calibration.
+
+## White robes and hidden wrist pistol
+
+Choose White robes on the Camera page of the VR settings book for Ezio’s new first-person body, tracked arms and hands. Choose Native to return to the equipped outfit.
+
+With the hidden pistol unlocked and ammunition available, bring your right controller to your chest and hold the right trigger to open the weapon wheel. Point the right stick at the pistol (upper right), then release the right trigger to equip it. Hold the left grip and aim your left wrist at a guard. Hold the left index trigger to charge, then release it to fire. The recorded Rome shot used about three seconds of charge.

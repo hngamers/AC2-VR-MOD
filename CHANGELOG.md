@@ -1,5 +1,11 @@
 # Development log
 
+## 23 December 2026 · AC2 VR v3.0
+
+- Choose White robes on the Camera page of the VR settings book for Ezio’s new first-person body, tracked arms and hands. Choose Native to return to the equipped outfit.
+- One shot brought down an armored guard in the Rome XR Sim test. The clip shows the first-person shot and cuts to a third-person view of the fallen guard.
+- With the hidden pistol unlocked and ammunition available, bring your right controller to your chest and hold the right trigger to open the weapon wheel. Point the right stick at the pistol (upper right), then release the right trigger to equip it. Hold the left grip and aim your left wrist at a guard. Hold the left index trigger to charge, then release it to fire. The recorded Rome shot used about three seconds of charge.
+
 ## 9 December 2026 · AC2 VR V.2.1 Hotfix
 
 - Young Ezio’s hair and face stay hidden in first person during running and climbing. Third person keeps his full model.

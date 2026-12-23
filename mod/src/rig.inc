@@ -191,9 +191,19 @@ static poseLimits::SupportPlane supportDepth[2];
 static XMMATRIX bodyTurn;
 static bool bodyReady=false;
 static float neckClearance=0;
-static void updateBody(){
+static float idleWeight(float distance){
+  return std::clamp((distance-.003f)/.009f,0.f,1.f);
+}
+static XMVECTOR steadyPosition(XMVECTOR previous,XMVECTOR measured){
+  float distance=length(measured-previous);
+  float weight=idleWeight(distance);
+  return XMVectorLerp(previous,measured,weight);
+}
+static HandSample visualHands[2];
+static void updateBody(bool reset){
   auto head=(point(eyes[0].pose.position)+point(eyes[1].pose.position))*.5f;
-  lean=XMVector3TransformNormal(head-point(origin),XMMatrixRotationY(-originYaw));
+  auto measured=XMVector3TransformNormal(head-point(origin),XMMatrixRotationY(-originYaw));
+  lean=reset?measured:steadyPosition(lean,measured);
   auto q=eyes[0].pose.orientation;
   // FRIK 0.80.2 Skeleton::setBodyPosture uses neck pitch for clearance.
   // Use the AC2 bind-space collar depth, with no filter lag or camera shift.
@@ -239,9 +249,11 @@ static bool wristReady[2]{};
 static XMVECTOR heldRotation[2];
 static int heldSource[2]{};
 static Arm solve(int side, XMVECTOR correction, XMVECTOR &palm){
-  const auto &h=hands[side];Arm arm{};
-  bool skeleton=!heldSource[side] && good(h,XR_HAND_JOINT_WRIST_EXT) && good(h,XR_HAND_JOINT_MIDDLE_PROXIMAL_EXT) && good(h,XR_HAND_JOINT_INDEX_PROXIMAL_EXT) && good(h,XR_HAND_JOINT_LITTLE_PROXIMAL_EXT);
-  if(!skeleton && (h.grip.locationFlags&3)!=3)return arm;
+  const auto &h=visualHands[side];Arm arm{};
+  bool fingers=!heldSource[side] && good(h,XR_HAND_JOINT_WRIST_EXT) && good(h,XR_HAND_JOINT_MIDDLE_PROXIMAL_EXT) && good(h,XR_HAND_JOINT_INDEX_PROXIMAL_EXT) && good(h,XR_HAND_JOINT_LITTLE_PROXIMAL_EXT);
+  bool controller=(h.grip.locationFlags&3)==3;
+  bool skeleton=fingers && !controller;
+  if(!controller && !skeleton)return arm;
   float sign=side==0?1.f:-1.f;
   auto level=XMMatrixRotationY(-originYaw);
   auto local=[&](XrVector3f p){return XMVector3TransformNormal(point(p)-point(origin),level);};
@@ -253,8 +265,7 @@ static Arm solve(int side, XMVECTOR correction, XMVECTOR &palm){
     wrist=joint(XR_HAND_JOINT_WRIST_EXT);forward=joint(XR_HAND_JOINT_MIDDLE_PROXIMAL_EXT)-wrist;
     up=joint(XR_HAND_JOINT_INDEX_PROXIMAL_EXT)-joint(XR_HAND_JOINT_LITTLE_PROXIMAL_EXT);
   }else{
-    auto q=h.grip.pose.orientation;
-    auto orientation=heldSource[side]?heldRotation[side]:XMVectorSet(q.x,q.y,q.z,q.w);
+    auto orientation=heldRotation[side];
     auto rot=XMMatrixRotationQuaternion(orientation)*level;
     forward=XMVector3TransformNormal(vec(0,0,-1),rot);up=rot.r[1];
     wrist=local(h.grip.pose.position)-forward*.065f;
@@ -314,7 +325,7 @@ static Arm solve(int side, XMVECTOR correction, XMVECTOR &palm){
       auto centre=bindDigit(f,j,sign);
       auto step=j<2?bindDigit(f,j+1,sign)-centre:centre-bindDigit(f,j-1,sign);
       auto pivot=centre-step*.5f;
-      if(skeleton && codexSupportingHand()!=side && !fistClosed(side) && !grabbingCharacter(side) && good(h,first[f]+j) && good(h,first[f]+j+1)){
+      if(fingers && codexSupportingHand()!=side && !fistClosed(side) && !grabbingCharacter(side) && good(h,first[f]+j) && good(h,first[f]+j+1)){
         auto a=joint(first[f]+j),b=joint(first[f]+j+1);
         if(length(b-a)>.001f){
           auto pivotView=XMVector3TransformCoord(pivot,chain);
@@ -380,7 +391,8 @@ struct FistMotion {
   float speed=0;
   XMVECTOR previous{},from{},to{};
   ULONGLONG stamp=0;
-  bool moving=false;
+  bool moving=false,extended=false;
+  float nearest=0;
 };
 static FistMotion fists[2];
 static SwingFeedback swings[2];
@@ -392,6 +404,18 @@ static void sampleFist(int i,bool active){
   float travel=length(p-m.previous);
   m.moving=m.stamp && dt>=4 && dt<=110 && travel<.48f && travel>float(dt)*.00095f;
   m.speed=m.moving?travel*1000.f/float(dt):0.f;
+  auto shoulder=XMVector3TransformCoord(vec(i?-.18f:.18f,.06f,1.46f),shoulderFrame());
+  float reach=length(p-shoulder);
+  if(!m.stamp || dt>110 || travel>=.48f){m.nearest=reach;m.extended=false;}
+  float change=reach-m.nearest;
+  if(!m.extended && m.moving && change>.045f){
+    requestNativePunch(i);
+    m.extended=true;
+    m.nearest=reach;
+  }else if(m.extended){
+    m.nearest=std::max(m.nearest,reach);
+    if(m.nearest-reach>.045f){m.extended=false;m.nearest=reach;}
+  }else m.nearest=std::min(m.nearest,reach);
   if(swings[i].update(m.speed,now))
     contactPulse(i,.28f,22,"fist-swing");
   m.from=m.previous;m.to=m.previous=p;m.stamp=now;
@@ -462,9 +486,9 @@ static XMVECTOR weaponSeparation(){
 static void frame(float floorHeight){
   static ULONGLONG previousFrame=0;
   const auto now=GetTickCount64();
-  bool reset=!bodyReady || now-previousFrame>100;
+  bool reset=!bodyReady || now-previousFrame>300;
   previousFrame=now;
-  updateBody();
+  updateBody(reset);
   // Suppress millimetre-scale controller jitter once per frame. Never smooth
   // the headset, large hand motion or the second IK solve for the same pose.
   for(int i=0;i<2;i++){
@@ -476,16 +500,26 @@ static void frame(float floorHeight){
         swordHand==i?(shortSword?3:1):itemHand==i?4:bladeExtension[i]>0?2:0;
     bool continuous=!reset && source==heldSource[i] && wristReady[i];
     heldSource[i]=source;
-    if(source){
+    auto previous=visualHands[i];
+    visualHands[i]=h;
+    if(!reset && h.jointsActive && previous.jointsActive){
+      for(unsigned j=0;j<XR_HAND_JOINT_COUNT_EXT;j++){
+        if(!good(h,j) || !good(previous,j))continue;
+        auto filtered=steadyPosition(point(previous.joints[j].pose.position),point(h.joints[j].pose.position));
+        auto &pos=visualHands[i].joints[j].pose.position;
+        pos={XMVectorGetX(filtered),XMVectorGetY(filtered),XMVectorGetZ(filtered)};
+      }
+    }
+    if(tracked){
       auto q=h.grip.pose.orientation;
       auto raw=XMQuaternionNormalize(XMVectorSet(q.x,q.y,q.z,q.w));
       heldRotation[i]=continuous?heldPose::steady(heldRotation[i],raw):raw;
     }
-    bool valid=tracked && (source || !h.jointsActive);
+    bool valid=tracked;
     wristAdjustment[i]=XMVectorZero();
     if(valid && continuous){
       auto delta=p-wristNoise[i];
-      float scale=poseLimits::stillGain(length(delta));
+      float scale=idleWeight(length(delta));
       wristAdjustment[i]=XMVector3TransformNormal(delta*(scale-1.f),XMMatrixRotationY(-originYaw));
       wristNoise[i]+=delta*scale;
     }else wristNoise[i]=p;

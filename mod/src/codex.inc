@@ -1,3 +1,4 @@
+#include "white_robes.inc"
 // All poses below use OpenXR reference-space metres. The book keeps its grip offset.
 #pragma comment(lib,"gdi32.lib")
 static bool bookOpen,bookPlaced,bookNeutral;
@@ -22,7 +23,7 @@ void codexToggle(){
  note("codex open=%d",bookOpen);
 }
 static void bookAdjust(int d){
- if(bookPage==1){if(bookRow==3){bookWrite(L"Camera",L"WhiteHood",!bookRead(L"Camera",L"WhiteHood",0));return;}if(bookRow==2){beginCalibration();return;}if(bookRow==0)toggleCamera();else bookWrite(L"Camera",L"EyeHeightCm",std::clamp(bookRead(L"Camera",L"EyeHeightCm",poseLimits::defaultEyeCm)+d,90,190));}
+ if(bookPage==1){if(bookRow==4){whiteRobes::selected=!whiteRobes::selected;bookWrite(L"Camera",L"WhiteRobes",whiteRobes::selected);return;}if(bookRow==3){bookWrite(L"Camera",L"WhiteHood",!bookRead(L"Camera",L"WhiteHood",0));return;}if(bookRow==2){beginCalibration();return;}if(bookRow==0)toggleCamera();else bookWrite(L"Camera",L"EyeHeightCm",std::clamp(bookRead(L"Camera",L"EyeHeightCm",poseLimits::defaultEyeCm)+d,90,190));}
  if(bookPage==2){if(bookRow==2){bookWrite(L"Combat",L"BladeConfirm",!confirmBladeContact());return;}if(bookRow==0)bookWrite(L"Movement",L"TurnSpeed",std::clamp(bookRead(L"Movement",L"TurnSpeed",100)+d*10,30,150));else bookWrite(L"Movement",L"AutoRun",!bookRead(L"Movement",L"AutoRun",1));}
  if(bookPage==3){if(bookRow==0)bookWrite(L"Display",L"ScenePercent",std::clamp(bookRead(L"Display",L"ScenePercent",55)+d*5,35,100));else if(bookRow==1)bookWrite(L"Codex",L"DarkInk",!bookRead(L"Codex",L"DarkInk",0));else bookWrite(L"Codex",L"HoldClosedBook",!bookRead(L"Codex",L"HoldClosedBook",0));}
 }
@@ -38,7 +39,7 @@ void codexControls(XrVector2f stick,bool neutral){
  if(!bookOpen||bookNeutral){deflected=false;return;}
  if(fabsf(stick.x)<.3f&&fabsf(stick.y)<.3f){deflected=false;return;}
  if(deflected||!bookPage||bookPage>3)return;
- if(fabsf(stick.y)>.65f){bookRow=std::clamp(bookRow+(stick.y>0?-1:1),0,bookPage==1?3:2);deflected=true;}
+ if(fabsf(stick.y)>.65f){bookRow=std::clamp(bookRow+(stick.y>0?-1:1),0,bookPage==1?4:2);deflected=true;}
  else if(fabsf(stick.x)>.65f){bookAdjust(stick.x>0?1:-1);deflected=true;}
 }
 static XMMATRIX bookPalm(int side){
@@ -93,7 +94,7 @@ void codexPose(){
 static ComPtr<IDirect3DTexture9> bookTextures[12];
 static ComPtr<IDirect3DSurface9> bookDepth;
 static std::wstring lastBookValues;
-static void freeBook(){calPanel.Reset();bookDepth.Reset();for(auto &t:bookTextures)t.Reset();lastBookValues.clear();}
+static void freeBook(){whiteRobes::reset();calPanel.Reset();bookDepth.Reset();for(auto &t:bookTextures)t.Reset();lastBookValues.clear();}
 static IDirect3DTexture9 *bookTexture(Dev*d,int index){
  wchar_t file[MAX_PATH];if(index==7)wcscpy_s(file,L".\\AC2 VR\\config\\codex\\back.bmp");else if(index==6)wcscpy_s(file,L".\\AC2 VR\\config\\codex\\cover.bmp");else swprintf_s(file,L".\\AC2 VR\\config\\codex\\page%d.bmp",index);
  std::wstring values;int page=index>=1&&index<=3?1:index==4?2:index==5?3:0;
@@ -103,7 +104,7 @@ static IDirect3DTexture9 *bookTexture(Dev*d,int index){
  if(page==3){swprintf_s(a,L"%d%%",bookRead(L"Display",L"ScenePercent",55));wcscpy_s(b,bookRead(L"Codex",L"DarkInk",0)?L"Black":L"Walnut");}
  bool hoodOn=bookRead(L"Camera",L"WhiteHood",0)!=0;
  bool confirm=page==2 && confirmBladeContact();
- if(page){values=std::to_wstring(confirm)+std::to_wstring(hoodOn)+std::to_wstring(index)+a+b+spawn+std::to_wstring(bookRow)+std::to_wstring(bookRead(L"Codex",L"DarkInk",0));if(values!=lastBookValues){bookTextures[index].Reset();lastBookValues=values;}}
+ if(page){values=std::to_wstring(whiteRobes::selected)+std::to_wstring(confirm)+std::to_wstring(hoodOn)+std::to_wstring(index)+a+b+spawn+std::to_wstring(bookRow)+std::to_wstring(bookRead(L"Codex",L"DarkInk",0));if(values!=lastBookValues){bookTextures[index].Reset();lastBookValues=values;}}
  if(bookTextures[index])return bookTextures[index].Get();
  HBITMAP bmp=(HBITMAP)LoadImageW(nullptr,file,IMAGE_BITMAP,0,0,LR_LOADFROMFILE|LR_CREATEDIBSECTION);if(!bmp)return nullptr;
  BITMAP bi{};GetObject(bmp,sizeof(bi),&bi);HDC dc=CreateCompatibleDC(nullptr);auto prev=SelectObject(dc,bmp);
@@ -112,14 +113,14 @@ static IDirect3DTexture9 *bookTexture(Dev*d,int index){
  HFONT font=CreateFontW(-27,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,ANTIALIASED_QUALITY,0,L"Georgia");auto old=SelectObject(dc,font);
  SetBkMode(dc,TRANSPARENT);SetTextColor(dc,bookRead(L"Codex",L"DarkInk",0)?RGB(14,12,11):RGB(58,38,28));
  const wchar_t *labels[3][2]={{L"View",L"Eye height"},{L"Turn speed",L"Auto-run"},{L"Scale on restart",L"Page ink"}};
- for(int j=0;j<(page==1?4:3);j++){int y=281+(page==1?60:82)*j;auto label=j==3?L"White hood":j==2?(page==1?L"T-pose":page==2?L"Blade confirm":L"On summon"):labels[page-1][j];TextOutW(dc,636,y,label,(int)wcslen(label));auto val=j==3?(hoodOn?L"On":L"Off"):j==2?(page==1?L"Calibrate >":page==2?(confirm?L"Trigger":L"Touch"):spawn):(j?b:a);TextOutW(dc,890,y,val,(int)wcslen(val));}
- HBRUSH ruby=CreateSolidBrush(RGB(128,45,34));RECT mark{609,276+bookRow*(page==1?60:82),616,308+bookRow*(page==1?60:82)};FillRect(dc,&mark,ruby);DeleteObject(ruby);
+ for(int j=0;j<(page==1?5:3);j++){int y=281+(page==1?48:82)*j;auto label=j==4?L"VR body":j==3?L"White hood":j==2?(page==1?L"T-pose":page==2?L"Blade confirm":L"On summon"):labels[page-1][j];TextOutW(dc,636,y,label,(int)wcslen(label));auto val=j==4?(whiteRobes::selected?L"White robes":L"Native"):j==3?(hoodOn?L"On":L"Off"):j==2?(page==1?L"Calibrate >":page==2?(confirm?L"Trigger":L"Touch"):spawn):(j?b:a);TextOutW(dc,890,y,val,(int)wcslen(val));}
+ HBRUSH ruby=CreateSolidBrush(RGB(128,45,34));RECT mark{609,276+bookRow*(page==1?48:82),616,308+bookRow*(page==1?48:82)};FillRect(dc,&mark,ruby);DeleteObject(ruby);
  SelectObject(dc,old);DeleteObject(font);
  }
  SelectObject(dc,prev);BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=bi.bmWidth;info.bmiHeader.biHeight=-bi.bmHeight;info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;
  std::vector<DWORD> pixels(bi.bmWidth*bi.bmHeight);bool ok=GetDIBits(dc,bmp,0,bi.bmHeight,pixels.data(),&info,DIB_RGB_COLORS)!=0;
  DeleteDC(dc);DeleteObject(bmp);
- if(!ok||FAILED(d->CreateTexture(bi.bmWidth,bi.bmHeight,1,0,D3DFMT_X8R8G8B8,D3DPOOL_MANAGED,&bookTextures[index],nullptr)))return nullptr;
+ if(!ok||FAILED(d->CreateTexture(bi.bmWidth,bi.bmHeight,1,extendedDevice?D3DUSAGE_DYNAMIC:0,D3DFMT_X8R8G8B8,extendedDevice?D3DPOOL_DEFAULT:D3DPOOL_MANAGED,&bookTextures[index],nullptr)))return nullptr;
  D3DLOCKED_RECT lock{};if(FAILED(bookTextures[index]->LockRect(0,&lock,nullptr,0))){bookTextures[index].Reset();return nullptr;}
  for(int y=0;y<bi.bmHeight;y++)memcpy((BYTE*)lock.pBits+y*lock.Pitch,&pixels[y*bi.bmWidth],bi.bmWidth*4);
  bookTextures[index]->UnlockRect(0);return bookTextures[index].Get();
@@ -128,12 +129,16 @@ static IDirect3DTexture9 *bookTexture(Dev*d,int index){
 #include "throwing_dagger.inc"
 static void drawBook(Dev*d,bool inScene){
  if(calibrating()){if(!inScene)drawCalibration(d);return;}
+ static bool initialized=false;
+ if(!initialized){whiteRobes::selected=bookRead(L"Camera",L"WhiteRobes",0)!=0;initialized=true;}
+ if(inScene)whiteRobes::prepare(d);
+ bool avatar=inScene && whiteRobes::active();
  bool knife=!bookOpen && firstPerson && heldItem==WheelItem::Knives && itemHand>=0 &&
             rig::arms[itemHand].valid && !chestWheelOpen();
- if(inScene!=(bookOpen || knife))return;
+ if(!avatar && inScene!=(bookOpen || knife))return;
  bool smoke=!bookOpen && firstPerson && heldItem==WheelItem::Smoke && itemHand>=0 &&
             rig::arms[itemHand].valid && !chestWheelOpen();
- if((!knife && !smoke && (!bookOpen||!bookPlaced)) || !render || !stereoDraws)return;
+ if((!avatar && !knife && !smoke && (!bookOpen||!bookPlaced)) || !render || !stereoDraws)return;
  ComPtr<IDirect3DSurface9> target;d->GetRenderTarget(0,&target);if(target.Get()!=(inScene?litTarget.Get():sceneOutput))return;
  ComPtr<IDirect3DStateBlock9> state;if(FAILED(d->CreateStateBlock(D3DSBT_ALL,&state)))return;
  ComPtr<IDirect3DSurface9> oldDepth;d->GetDepthStencilSurface(&oldDepth);
@@ -141,7 +146,7 @@ static void drawBook(Dev*d,bool inScene){
  bool depth=inScene?bool(oldDepth):bookDepth&&SUCCEEDED(d->SetDepthStencilSurface(bookDepth.Get()));
  if(inScene && !depth)return;
  if(!inScene && depth){D3DVIEWPORT9 full{0,0,frameW,frameH,0,1};d->SetViewport(&full);d->Clear(0,nullptr,D3DCLEAR_ZBUFFER,0,1,0);}
- auto page=(knife||smoke)?nullptr:bookTexture(d,bookPage>=4?bookPage+4:bookPage==1?1+bookAge:bookPage==2?4:bookPage==3?5:0);auto cover=(knife||smoke)?nullptr:bookTexture(d,6);auto back=(knife||smoke)?nullptr:bookTexture(d,7);
+ auto page=(!bookOpen||knife||smoke)?nullptr:bookTexture(d,bookPage>=4?bookPage+4:bookPage==1?1+bookAge:bookPage==2?4:bookPage==3?5:0);auto cover=(!bookOpen||knife||smoke)?nullptr:bookTexture(d,6);auto back=(!bookOpen||knife||smoke)?nullptr:bookTexture(d,7);
  d->SetVertexShader(nullptr);d->SetPixelShader(nullptr);d->SetFVF(D3DFVF_XYZ|D3DFVF_DIFFUSE|D3DFVF_TEX1);
  d->SetRenderState(D3DRS_LIGHTING,FALSE);d->SetRenderState(D3DRS_ZENABLE,depth);d->SetRenderState(D3DRS_ZWRITEENABLE,depth);d->SetRenderState(D3DRS_ZFUNC,D3DCMP_LESSEQUAL);
  d->SetRenderState(D3DRS_FOGENABLE,FALSE);d->SetRenderState(D3DRS_STENCILENABLE,FALSE);d->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);d->SetRenderState(D3DRS_ALPHATESTENABLE,FALSE);
@@ -157,6 +162,11 @@ static void drawBook(Dev*d,bool inScene){
    auto f=eyeFov[eye];float l=f.x,r=f.y,b=f.z,u=f.w;
    transform(D3DTS_PROJECTION,XMMATRIX(2/(r-l),0,0,0,0,2/(u-b),0,0,(r+l)/(r-l),(u+b)/(u-b),-sceneC,-1,0,0,sceneZ,0));
  }else {float n=.02f;transform(D3DTS_PROJECTION,XMMatrixPerspectiveOffCenterRH(n*tanf(e.fov.angleLeft),n*tanf(e.fov.angleRight),n*tanf(e.fov.angleDown),n*tanf(e.fov.angleUp),n,20));}
+ if(avatar){
+   transform(D3DTS_WORLD,XMMatrixRotationY(originYaw)*XMMatrixTranslation(origin.x,origin.y,origin.z));
+   whiteRobes::draw(d);transform(D3DTS_WORLD,bookWorld);
+   if(!knife && !smoke && (!bookOpen||!bookPlaced))continue;
+ }
  if(knife){
    auto grip=rig::arms[itemHand].weapon;
    // Seat the handle a little deeper without moving the tracked wrist.

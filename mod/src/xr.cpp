@@ -94,6 +94,12 @@ bool startXR(UINT w, UINT h) {
       set(L"XRTAPE_DIR", simDir, L"\\tape");
       SetEnvironmentVariableW(L"XRTAPE_MAX_FRAMES", L"12000");
     }
+    if(!simulationSession){
+      wchar_t manifest[MAX_PATH]{};
+      if(GetPrivateProfileStringW(L"Headset",L"RuntimeManifest",L"",manifest,MAX_PATH,L".\\AC2 VR\\camera.ini") &&
+         GetFileAttributesW(manifest)!=INVALID_FILE_ATTRIBUTES)
+        SetEnvironmentVariableW(L"XR_RUNTIME_JSON",manifest);
+    }
     HMODULE loader = LoadLibraryW(
         L"AC2 VR\\tools\\XR_SIM_XR_Tape\\runtime\\x86\\openxr_loader.dll");
     if (!loader) {
@@ -369,8 +375,8 @@ static void tryShare(IDirect3DDevice9 *dev) {
                          D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT, &shared9, &handle);
   if (SUCCEEDED(hr) && handle)
     hr = gpu->OpenSharedResource(handle, IID_PPV_ARGS(&shared11));
-  else
-    hr = E_NOINTERFACE;
+  else if(SUCCEEDED(hr))
+    hr = E_HANDLE;
   if (SUCCEEDED(hr))
     hr = dev->CreateQuery(D3DQUERYTYPE_EVENT, &fence9);
   D3D11_QUERY_DESC q{D3D11_QUERY_EVENT, 0};
@@ -567,6 +573,28 @@ void finishXR(IDirect3DDevice9 *dev, unsigned draws) {
   }
   static DWORD last = 0;
   static unsigned count = 0;
+  // Count consecutive valid gameplay submissions only. Discard menu transitions.
+  static double intervals[180]{};
+  static unsigned used=0;
+  static LARGE_INTEGER previous{},freq{};
+  static const bool benchmark=simulationSession || GetPrivateProfileIntW(
+      L"Display",L"Benchmark",0,L".\\AC2 VR\\camera.ini");
+  if(benchmark && draws && end.layerCount && XR_SUCCEEDED(result) && valid){
+    LARGE_INTEGER now{};
+    QueryPerformanceCounter(&now);
+    if(!freq.QuadPart)QueryPerformanceFrequency(&freq);
+    if(previous.QuadPart){
+      intervals[used++]=1000.*(now.QuadPart-previous.QuadPart)/freq.QuadPart;
+      if(used==180){
+        std::sort(intervals,intervals+used);
+        note("cadence n=180 medianMs=%.2f p95Ms=%.2f maxMs=%.2f periodMs=%.2f",
+          (intervals[89]+intervals[90])*.5,intervals[170],intervals[179],
+          frame.predictedDisplayPeriod/1e6);
+        used=0;
+      }
+    }
+    previous=now;
+  }else {previous.QuadPart=0;used=0;}
   static bool liveStereoLogged=false;
   ++count;
   if (GetTickCount() - last >= 2000 && (simulationSession || !liveStereoLogged)) {
