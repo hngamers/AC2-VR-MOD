@@ -1,5 +1,9 @@
 # Development log
 
+## 23 December 2026 · AC2 VR v3.1
+
+- While the hidden pistol is equipped, the left gauntlet, sleeve and palm follow the same wrist pivot and forearm roll. The white-robed avatar also hides the extra armored glove and cuff from the Rome pistol animation. The fingers still curl independently. Hold the left grip to aim, hold the left trigger to charge, and release the trigger to fire.
+
 ## 23 December 2026 · AC2 VR v3.0
 
 - Choose White robes on the Camera page of the VR settings book for Ezio’s new first-person body, tracked arms and hands. Choose Native to return to the equipped outfit.

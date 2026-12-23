@@ -63,6 +63,7 @@ bool swordAcrossChest();
 bool usingClimbPose();
 void beginClimbPull();
 bool pistolAiming();
+bool wristPistolEquipped();
 bool chestWheelOpen();
 bool automaticWheel();
 int trackedHip(int side,bool releasing);

@@ -8,7 +8,9 @@
 
 [Visit the Animus](https://hngamers.github.io/AC2-VR-MOD/) · [Controls](docs/controls.md) · [Testing notes](docs/testing.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/hngamers/AC2-VR-MOD/releases)
 
-## AC2 VR v3.0 · Out now
+## AC2 VR v3.1 · Out now
+
+While the hidden pistol is equipped, the left gauntlet, sleeve and palm follow the same wrist pivot and forearm roll. The white-robed avatar also hides the extra armored glove and cuff from the Rome pistol animation. The fingers still curl independently. Hold the left grip to aim, hold the left trigger to charge, and release the trigger to fire.
 
 Choose White robes on the Camera page of the VR settings book for Ezio’s new first-person body, tracked arms and hands. Choose Native to return to the equipped outfit.
 
@@ -22,9 +24,9 @@ Young Ezio now uses tracked hands and a first-person body in his civilian clothe
 
 With empty hands and triggers released, squeeze both side grips to make fists. Punch with either closed hand. Raise both fists to guard. Release both grips to leave temporary fist mode.
 
-[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v3.0.zip)
+[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v3.1.zip)
 
-[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v3.0/AC2.VR.v3.0.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
+[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v3.1/AC2.VR.v3.1.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
 
 Use the linked release asset. GitHub’s **Code → Download ZIP** contains the website and mod source.
 

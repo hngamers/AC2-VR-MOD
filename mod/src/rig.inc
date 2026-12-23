@@ -309,6 +309,14 @@ static Arm solve(int side, XMVECTOR correction, XMVECTOR &palm){
   auto railRotation=XMMatrixTranspose(basis(bindAxis,vec(0,-1,0)))*basis(forearmAxis,wristUp);
   arm.rail=around(bw,reachable,railRotation);
   arm.hand=around(bw,reachable,rot);
+  // The pistol housing spans the sleeve and palm. Use its wrist pivot and
+  // forearm roll across this seam, including the frames around release.
+  // The rail maps the elbow and wrist onto the same two solved IK joints.
+  if(side==0 && wristPistolEquipped()){
+    arm.lower=arm.rail;
+    arm.hand=arm.rail;
+    rot=railRotation;
+  }
   // Derive the grip from the same bind-space knuckles as the visible hand.
   // The axis runs from the little finger toward the index finger.
   auto knuckle=[&](int i){return XMVector3TransformCoord(bindDigit(i,0,sign),arm.hand);};

@@ -20,6 +20,7 @@ static void bladeMouse(bool pressed){
 enum class GunPhase {Idle,Aiming,Charging};
 static GunPhase gunPhase=GunPhase::Idle;
 bool pistolAiming(){return gunPhase!=GunPhase::Idle;}
+bool wristPistolEquipped(){return pistolEquipped && swordHand<0;}
 static bool previousFire;
 static bool pistolReleasePending;
 static ULONGLONG pistolChargeStarted;

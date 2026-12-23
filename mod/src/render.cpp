@@ -726,6 +726,17 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       }
       const bool outfit=waist>=0 || ezioPart() || early!=rig::EarlyPart::None;
       bool nearby=radius2<1.44f && fabsf(at.z-anchor.z)<2.25f;
+      // The Rome pistol animation draws a second armored hand and cuff.
+      // The first-person white-robed avatar already supplies both pieces.
+      if(firstPerson && shiftValid && whiteRobes::active() && wristPistolEquipped() &&
+         active.bones==120 && radius2<10.24f && fabsf(at.z-anchor.z)<3.65f &&
+         ((meshVertices==313 && meshTriangles==302) ||
+          (meshVertices==448 && meshTriangles==428) ||
+          (meshVertices==937 && meshTriangles==1165) ||
+          (meshVertices==480 && meshTriangles==603) ||
+          (meshVertices==424 && meshTriangles==519))){
+        pass.hide=true;return true;
+      }
       // This Rome outfit panel crosses the first-person eye line. Match the
       // skinned draw identified in the eye captures and its local player.
       if(whiteRobes::active() && meshVertices==543 && meshTriangles==711 &&
