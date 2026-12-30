@@ -271,16 +271,51 @@ struct StereoPass {
 };
 void resetBodyPose(){rig::bodyReady=false;}
 static bool firstPerson = false, resetFollow=false;
+static XMFLOAT3 anchor{}, shift{}, nextShift{};
+static bool interactionView=false, awaitingFirstRobes=false;
+static ULONGLONG civilianSeen=0, firstRobesSeen=0;
+static ULONGLONG interactionSince=0, interactionLastHeld=0;
+void updateInteractionView(bool eligible,bool held,ULONGLONG now){
+  if(!firstPerson && !interactionView)return;
+  if(eligible && held){
+    if(!interactionSince)interactionSince=now;
+    interactionLastHeld=now;
+    if(!interactionView && now-interactionSince>=320){
+      // This story chest continues the wardrobe sequence after button release.
+      float dx=anchor.x+23.35f,dy=anchor.y-49.36f;
+      awaitingFirstRobes=civilianSeen && now-civilianSeen<350 &&
+          dx*dx+dy*dy<2.25f && fabsf(anchor.z-1.61f)<.75f;
+      firstRobesSeen=0;
+      firstPerson=false;interactionView=true;
+      resetBodyPose();resetFollow=true;
+      if(simulationSession)note("stationary interaction: native camera, wardrobe=%d",awaitingFirstRobes);
+    }
+  }else{
+    const bool changing=awaitingFirstRobes && eligible && interactionSince &&
+        now-interactionSince<30000 &&
+        !(firstRobesSeen && now-firstRobesSeen<350 && now-civilianSeen>450);
+    if(changing)return;
+    awaitingFirstRobes=false;
+    interactionSince=0;
+    if(interactionView && (!eligible || now-interactionLastHeld>=650)){
+      firstPerson=true;interactionView=false;
+      resetBodyPose();resetFollow=true;
+      if(simulationSession)note("stationary interaction: tracked camera");
+    }
+  }
+}
 void toggleCamera() {
+  if(interactionView){firstPerson=true;interactionView=false;}
+  awaitingFirstRobes=false;
+  interactionSince=interactionLastHeld=0;
   rig::havePalms=false;
   firstPerson = !firstPerson;
   resetBodyPose();resetFollow=true;
   recenterOnNextPose();
   note("camera requested %s", firstPerson ? "first" : "third");
 }
-static XMFLOAT3 anchor{}, shift{}, nextShift{};
 static uintptr_t owner;
-bool firstPersonView(){return firstPerson;}
+bool firstPersonView(){return firstPerson || interactionView;}
 static float playerGround,dropGround;
 static float pullGround;
 static bool showFirstPersonTorso=true;
@@ -686,6 +721,7 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
   XMVECTOR skinRoot=XMVectorZero();bool hasSkinRoot=false;
   int waist=-1;
   auto early=rig::EarlyPart::None;
+  auto robe=rig::FirstRobe::None;
   localSkinBatch=false;
   if (!reflected && owner && active.bones >= 0) {
     int locationBone=0;
@@ -701,6 +737,12 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       // A palette translation is not the actor origin. In Tuscany the hand
       // and shoulder palettes travel well outside the torso radius.
       float radius2=dx*dx+dy*dy;
+      if(radius2<.35f && fabsf(at.z-playerGround)<1.1f){
+        if(meshVertices==1298 && meshTriangles==1576)civilianSeen=GetTickCount64();
+        if(awaitingFirstRobes && meshVertices==1018 && meshTriangles==1496 &&
+           rig::firstRobe(dev,meshVertices,meshTriangles)==rig::FirstRobe::Torso)
+          firstRobesSeen=GetTickCount64();
+      }
       // The first palette entry is a bind transform, not the actor position.
       // A rotated hang can move that translation well outside the standing radius.
       if(firstPerson && shiftValid && radius2<10.24f && fabsf(at.z-anchor.z)<3.65f)
@@ -724,7 +766,10 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
           }
         }else early=part;
       }
-      const bool outfit=waist>=0 || ezioPart() || early!=rig::EarlyPart::None;
+      if(firstPerson && shiftValid && radius2<10.24f && fabsf(at.z-anchor.z)<3.65f)
+        robe=rig::firstRobe(dev,meshVertices,meshTriangles);
+      const bool robeArm=robe==rig::FirstRobe::LeftArm || robe==rig::FirstRobe::RightArm;
+      const bool outfit=robe!=rig::FirstRobe::None || waist>=0 || ezioPart() || early!=rig::EarlyPart::None;
       bool nearby=radius2<1.44f && fabsf(at.z-anchor.z)<2.25f;
       // The Rome pistol animation draws a second armored hand and cuff.
       // The first-person white-robed avatar already supplies both pieces.
@@ -785,7 +830,7 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
           }
           // Only the hand, sleeve and bracer batches may follow the hanging
           // animation. The rest would put AC2's chase-camera body in the eyes.
-          bool armMesh=early==rig::EarlyPart::Hands || early==rig::EarlyPart::Doublet || pass.bracerSide>=0 || rig::sleeveDraw(meshVertices) ||
+          bool armMesh=robeArm || early==rig::EarlyPart::Hands || early==rig::EarlyPart::Doublet || pass.bracerSide>=0 || rig::sleeveDraw(meshVertices) ||
             (meshVertices==469 && meshTriangles==693) || (meshVertices==281 && meshTriangles==415);
           if((!showFirstPersonTorso || climbingView()) && !armMesh && (outfit || climbingView())){pass.hide=true;return true;}
           if(simulationSession){
@@ -1127,13 +1172,17 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       meshVertices==379 || meshVertices==486 || meshVertices==1422 || meshVertices==630 || meshVertices==573 ||
       meshVertices==270 || meshVertices==136 || meshVertices==263 || meshVertices==857 ||
       meshVertices==132 || meshVertices==130 || meshVertices==972 || meshVertices==943 || meshVertices==81;
-    if(waist>=0){
+    if(robe==rig::FirstRobe::LeftArm || robe==rig::FirstRobe::RightArm){
+      // These sleeves and bare hands share full-height model bind space.
+      // youngRig's doublet path retains native weights and solves each joint.
+      pass.trackedSkin=rig::youngRig(dev,meshVertices,active.bones,viewWorld,pass.saved,pass.hasArms,rig::EarlyPart::Doublet);
+    }else if(waist>=0){
       if(!fitBelt(dev,waist,active.bones,pass,viewWorld)){pass.hide=true;return true;}
     }else if(rig::bootBatch(meshVertices,meshTriangles)){
       pass.trackedSkin=rig::legs(dev,meshVertices,active.bones,viewWorld,pass.saved);
     }else if(rig::fitUpperLegs(dev,meshVertices,active.bones,viewWorld,pass.saved)){
       pass.trackedSkin=true;
-    }else if(torso && ezioPart() && hasSkinRoot){
+    }else if((robe==rig::FirstRobe::Torso || (torso && ezioPart())) && hasSkinRoot){
       XMFLOAT4 base[3];
       if(SUCCEEDED(dev->GetVertexShaderConstantF(active.bones,&base[0].x,3))){
         auto bind=XMMatrixTranspose(XMMATRIX(XMLoadFloat4(base),XMLoadFloat4(base+1),XMLoadFloat4(base+2),XMVectorSet(0,0,0,1)));
@@ -1449,6 +1498,7 @@ static void finishContacts(){
       i,unarmed?0:s.kind,hit.sample,hit.point.x,hit.point.y,hit.point.z,hit.vertices,hit.triangle,entry,hit.actorKey);
   }
 }
+static void installStereoVisibility();
 template <class Submit> static HRESULT framePresent(Dev *d, Submit submit) {
   static bool seen = false;
   if (!seen) {
@@ -1468,6 +1518,7 @@ template <class Submit> static HRESULT framePresent(Dev *d, Submit submit) {
         note("game buffer %ux%u format=%u", frameW, frameH, desc.Format);
       attempted = true;
       started = startXR(frameW, frameH);
+      if(started)installStereoVisibility();
       if(started && !setupLargeTargets(d)){releaseLargeTargets();frameW=desc.Width;frameH=desc.Height;}
     }
   }
@@ -1477,6 +1528,7 @@ template <class Submit> static HRESULT framePresent(Dev *d, Submit submit) {
   uintptr_t nextOwner = 0;
   XMFLOAT3 nextAnchor{};
   bool validOwner = playerEye(nextAnchor, nextOwner);
+  if(!validOwner || nextOwner!=owner)updateInteractionView(false,false,GetTickCount64());
   if(movingNpc::enabled())movingNpc::update(validOwner ? nextOwner : 0);
   if(validOwner && owner==nextOwner && firstPerson && !shopVisible() && !climbPose && !codexOpen() &&
      !chestWheelOpen() && !pistolAiming() && itemHand<0)finishContacts();

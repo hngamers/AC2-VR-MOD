@@ -123,6 +123,29 @@ static const BindMesh* mesh(Dev *d,UINT count){
   return &m;
 }
 
+// Native first robes, captured in the private Auditore study after the chest.
+enum class FirstRobe { None, Torso, LeftArm, RightArm };
+static FirstRobe firstRobe(Dev* d, UINT n, UINT triangles){
+  uint64_t a,b;
+  FirstRobe part;
+  if(n>65535 || triangles>65535)return FirstRobe::None;
+  switch((n<<16)|triangles){
+    case (188u<<16)|267: a=0x7fff07e9006efca8ULL; b=0xff0a814b007efd85ULL; part=FirstRobe::RightArm; break;
+    case (142u<<16)|104: a=0x7fff07f4ffdcfcfbULL; b=0x0096e3c800583de4ULL; part=FirstRobe::RightArm; break;
+    case (1018u<<16)|1496: a=0x7fff0c15ffbffecfULL; b=0x00124b56ffbc145eULL; part=FirstRobe::Torso; break;
+    case (412u<<16)|439: a=0x7fff0a5efef30023ULL; b=0x00e0a6c6003675e6ULL; part=FirstRobe::Torso; break;
+    case (156u<<16)|106: a=0x7fff09f5fecf0013ULL; b=0x003599e20079039bULL; part=FirstRobe::Torso; break;
+    case (1060u<<16)|638: a=0x7fff0b76ff06ff3fULL; b=0x00d98ed600a5076dULL; part=FirstRobe::Torso; break;
+    case (125u<<16)|178: a=0x7fff0b91feeb0059ULL; b=0xff0d5aaa00b41bb8ULL; part=FirstRobe::Torso; break;
+    case (290u<<16)|430: a=0x7fff068cffac03c7ULL; b=0x009dabf1ff3be867ULL; part=FirstRobe::LeftArm; break;
+    case (177u<<16)|250: a=0x7fff0842008302ffULL; b=0xff0d49920046e44bULL; part=FirstRobe::LeftArm; break;
+    case (70u<<16)|66: a=0x7fff07e3fff502f5ULL; b=0x007123d500762822ULL; part=FirstRobe::LeftArm; break;
+    default:return FirstRobe::None;
+  }
+  auto m=mesh(d,n);
+  return m && m->signature[0]==a && m->signature[1]==b ? part : FirstRobe::None;
+}
+
 // Use the same rigid translation for the displayed insert and contact edge.
 // Keep the insert clear of the curled fingers throughout extension.
 static XMVECTOR insertSlide(int side,float extension){

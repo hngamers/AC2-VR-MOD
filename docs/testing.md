@@ -27,3 +27,12 @@ The three 1440 × 880 spreads were rendered for the website and exported as RGB 
 Doctors, tailors and every other shop vendor must retain dialogue and trade. Physical contact, attacks, pushes, grabs and displacement must leave them unaffected. All non-vendor NPCs, including civilians, should retain their normal responses.
 
 The [offline rule](../examples/vendor_policy.cpp) passed 49 combinations of role and interaction. The current renderer identifies a touched surface but does not reliably associate it with a vendor role. No in-game protection is claimed. A live check must distinguish a shopkeeper from an adjacent civilian and verify trading before and after contact.
+
+## Family Heirloom candidate, 30 December 2026
+
+Sequence 1, Memory 11 starts with civilian Ezio in the Auditore courtyard. Use Eagle Vision to find the secret study and open the family chest. The civilian doublet, the first Assassin robes and the late-game outfit have different native mesh layouts.
+
+- The v3.1 control run showed a detached hand, missing sleeves and cloth crossing the first-person camera after the outfit change.
+- On the local candidate, both hands and sleeves followed the simulated controllers in the study, including while walking and looking down. The physical Steam Link session reached this checkpoint through SteamVR on Quest 3. The desktop mirror showed both native hands and cuffs.
+- An XR Sim replay captured the stationary B hold passing the chest animation to AC2. The native character knelt at the chest and first person resumed after release. The candidate adds a separate wardrobe-transition check for the scripted delay at this chest. Confirm its full timing in the game before release.
+- Both supplied Steam Link failure logs end at OpenXR instance creation with error -51. A deliberate unavailable-runtime test recovered in the same process once XR Sim became available. The three supplied VirtualDesktopXR logs all reached two-eye projection. Physical VDXR playback, fallen-body looting and sustained frame timing need separate checks.

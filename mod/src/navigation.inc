@@ -413,7 +413,7 @@ static void updateNavigation() {
   sync.activeActionSets = &active;
   if (!navigation || !ownedWindow() ||
       xrSyncActions(session, &sync) != XR_SUCCESS) {
-    clearGameButtons();setMovement({});
+    updateInteractionView(false,false,now);clearGameButtons();setMovement({});
     return;
   }
   auto axis = [](XrAction a) {
@@ -436,6 +436,7 @@ static void updateNavigation() {
   XrActionStateBoolean bookClick{XR_TYPE_ACTION_STATE_BOOLEAN};
   if(XR_SUCCEEDED(xrGetActionStateBoolean(session,&bookInfo,&bookClick))&&bookClick.isActive&&bookClick.changedSinceLastSync&&bookClick.currentState)codexToggle();
   if(codexOpen()){
+    updateInteractionView(false,false,now);
     jumpUntil=0;throwUntil=0;resetClimb();grabbingHand=-1;
     setMovement({});for(int j=0;j<7;j++)gameButton(j,false);
     codexControls(movement,hands[0].trigger<.3f&&hands[1].trigger<.3f&&fabsf(movement.x)<.3f&&fabsf(movement.y)<.3f&&fabsf(look.x)<.3f&&fabsf(look.y)<.3f);
@@ -463,6 +464,7 @@ static void updateNavigation() {
     hands[i].trigger=0;
   }
   if(updateChestWheel(movement,look,now)){
+    updateInteractionView(false,false,now);
     jumpUntil=0;resetClimb();grabbingHand=-1;
     setMovement({});for(int i=0;i<7;i++)gameButton(i,false);
     fullForwardSince=talkUntil=0;talkBefore=hands[1].squeeze>.75f;
@@ -582,6 +584,16 @@ static void updateNavigation() {
   gameButton(6,!firstPersonView() && hands[1].trigger>(attackWasDown?.35f:.72f));
   if(!attackWasDown && actionHeld[6])contactPulse(1,.78f,54,"third-attack");
   gameButton(1,walk || jumping || (pulling && !usingClimbPose()));
+  // Only a deliberate low-profile empty-hand hold gets the native animation
+  // camera. Contact-generated shoves and combat inputs use the tracked view.
+  const bool keyboardHold=!actionHeld[2] && (GetAsyncKeyState(VK_SHIFT)&0x8000);
+  const bool stationary=fabsf(movement.x)<.18f && fabsf(movement.y)<.18f &&
+      !(GetAsyncKeyState('W')&0x8000) && !(GetAsyncKeyState('A')&0x8000) &&
+      !(GetAsyncKeyState('S')&0x8000) && !(GetAsyncKeyState('D')&0x8000);
+  updateInteractionView(stationary && !drawn && !block && !pulling && !usingClimbPose() &&
+      grabbingHand<0 && !jumping && !shopVisible() && !pistolAiming() &&
+      hands[0].squeeze<.65f && !(GetAsyncKeyState(VK_RBUTTON)&0x8000),
+      toss || keyboardHold,now);
   gameButton(2,push);
   bool highProfile=run || !handClimbing(0) && (!firstPersonView() || !fistMode()) && hands[0].squeeze>.75f && (!pistolEquipped || !firstPersonView());
   gameButton(3,jumping || grabbingHand>=0 || (firstPersonView() && now<throwPress) || guarding || (!usingClimbPose() && (pulling || highProfile)));

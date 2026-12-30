@@ -100,7 +100,7 @@ bool startXR(UINT w, UINT h) {
          GetFileAttributesW(manifest)!=INVALID_FILE_ATTRIBUTES)
         SetEnvironmentVariableW(L"XR_RUNTIME_JSON",manifest);
     }
-    HMODULE loader = LoadLibraryW(
+    static HMODULE loader = LoadLibraryW(
         L"AC2 VR\\tools\\XR_SIM_XR_Tape\\runtime\\x86\\openxr_loader.dll");
     if (!loader) {
       note("loader error %lu", GetLastError());
@@ -134,7 +134,15 @@ bool startXR(UINT w, UINT h) {
               ci.enabledExtensionCount = 2;
       }
     }
-    TRY(create(&ci, &instance));
+    const XrResult created = create(&ci, &instance);
+    if (created == XR_ERROR_RUNTIME_UNAVAILABLE) {
+      if (!retryAt)
+        note("OpenXR runtime unavailable (-51). Waiting for the 32-bit PC runtime.");
+      retryAt = GetTickCount64() + 2000;
+      return false;
+    }
+    retryAt = 0;
+    TRY(created);
     TRY(get(instance, "xrCreateActionSpace",
             (PFN_xrVoidFunction *)&xrCreateActionSpace));
     TRY(get(instance,"xrGetActionStateFloat",(PFN_xrVoidFunction*)&scalarState));

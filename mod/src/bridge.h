@@ -21,6 +21,7 @@ extern XrVector3f origin;
 extern float originYaw;
 extern bool simulationSession;
 void toggleCamera();
+void updateInteractionView(bool eligible,bool held,ULONGLONG now);
 void recenterOnNextPose();
 struct HandSample {
   XrSpaceLocation grip{XR_TYPE_SPACE_LOCATION};
