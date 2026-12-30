@@ -26,7 +26,7 @@ void recenterOnNextPose();
 struct HandSample {
   XrSpaceLocation grip{XR_TYPE_SPACE_LOCATION};
   XrHandJointLocationEXT joints[XR_HAND_JOINT_COUNT_EXT]{};
-  bool jointsActive = false; float trigger=0, squeeze=0;
+  bool jointsActive = false, opticalJoints = false; float trigger=0, squeeze=0;
 };
 extern HandSample hands[2];
 

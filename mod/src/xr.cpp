@@ -33,6 +33,7 @@ static PFN_xrLocateSpace locateGrip; static PFN_xrGetActionStateFloat scalarStat
 static PFN_xrCreateHandTrackerEXT createTracker;
 static PFN_xrLocateHandJointsEXT locateJoints;
 static XrHandTrackerEXT trackers[2]{};
+static bool reportsHandSource=false;
 HandSample hands[2]{};
 static std::mutex lifecycle;
 static PFN_xrDestroyInstance destroyInstance;
@@ -116,7 +117,8 @@ bool startXR(UINT w, UINT h) {
     strcpy_s(ci.applicationInfo.applicationName, "Assassins Creed II VR");
     ci.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
     const char *extensions[] = {XR_KHR_D3D11_ENABLE_EXTENSION_NAME,
-                                XR_EXT_HAND_TRACKING_EXTENSION_NAME};
+                                XR_EXT_HAND_TRACKING_EXTENSION_NAME,
+                                XR_EXT_HAND_TRACKING_DATA_SOURCE_EXTENSION_NAME};
     ci.enabledExtensionCount = 1;
     ci.enabledExtensionNames = extensions;
     PFN_xrEnumerateInstanceExtensionProperties enumerate{};
@@ -129,9 +131,15 @@ bool startXR(UINT w, UINT h) {
         std::vector<XrExtensionProperties> available(
             count, {XR_TYPE_EXTENSION_PROPERTIES});
         if (XR_SUCCEEDED(enumerate(nullptr, count, &count, available.data())))
-          for (auto &ext : available)
-            if (!strcmp(ext.extensionName, extensions[1]))
-              ci.enabledExtensionCount = 2;
+        {
+          auto supports=[&](const char* name){
+            return std::any_of(available.begin(),available.end(),[&](const auto &e){return !strcmp(e.extensionName,name);});
+          };
+          if(supports(extensions[1])){
+            reportsHandSource=supports(extensions[2]);
+            ci.enabledExtensionCount=reportsHandSource?3:2;
+          }
+        }
       }
     }
     const XrResult created = create(&ci, &instance);
@@ -148,7 +156,7 @@ bool startXR(UINT w, UINT h) {
     TRY(get(instance,"xrGetActionStateFloat",(PFN_xrVoidFunction*)&scalarState));
     get(instance,"xrApplyHapticFeedback",(PFN_xrVoidFunction*)&pulseHand);
     TRY(get(instance, "xrLocateSpace", (PFN_xrVoidFunction *)&locateGrip));
-    if (ci.enabledExtensionCount == 2) {
+    if (ci.enabledExtensionCount >= 2) {
       get(instance, "xrCreateHandTrackerEXT",
           (PFN_xrVoidFunction *)&createTracker);
       get(instance, "xrLocateHandJointsEXT",
@@ -321,17 +329,21 @@ bool beginXR() {
     if (grips[i] && XR_FAILED(locateGrip(grips[i], space,
                                          frame.predictedDisplayTime, &h.grip)))
       h.grip.locationFlags = 0;
-    h.jointsActive = false;
+    h.jointsActive = h.opticalJoints = false;
     if (trackers[i]) {
       XrHandJointsLocateInfoEXT info{XR_TYPE_HAND_JOINTS_LOCATE_INFO_EXT};
       info.baseSpace = space;
       info.time = frame.predictedDisplayTime;
       XrHandJointLocationsEXT locations{XR_TYPE_HAND_JOINT_LOCATIONS_EXT};
+      XrHandTrackingDataSourceStateEXT source{XR_TYPE_HAND_TRACKING_DATA_SOURCE_STATE_EXT};
+      if(reportsHandSource)locations.next=&source;
       locations.jointCount = XR_HAND_JOINT_COUNT_EXT;
       locations.jointLocations = h.joints;
       h.jointsActive =
           XR_SUCCEEDED(locateJoints(trackers[i], &info, &locations)) &&
           locations.isActive;
+      h.opticalJoints=h.jointsActive && source.isActive &&
+          source.dataSource==XR_HAND_TRACKING_DATA_SOURCE_UNOBSTRUCTED_EXT;
     }
     if (record)
       note("hand=%d gripValid=%d pos=%.3f %.3f %.3f jointsActive=%d", i,

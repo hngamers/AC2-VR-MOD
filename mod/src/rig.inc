@@ -275,6 +275,10 @@ static Arm solve(int side, XMVECTOR correction, XMVECTOR &palm){
   const auto &h=visualHands[side];Arm arm{};
   bool fingers=!heldSource[side] && good(h,XR_HAND_JOINT_WRIST_EXT) && good(h,XR_HAND_JOINT_MIDDLE_PROXIMAL_EXT) && good(h,XR_HAND_JOINT_INDEX_PROXIMAL_EXT) && good(h,XR_HAND_JOINT_LITTLE_PROXIMAL_EXT);
   bool controller=(h.grip.locationFlags&3)==3;
+  // A runtime may synthesize bent joints around a physical controller.
+  // An open controller hand uses the native bind pose; optical hands retain
+  // per-joint tracking when identified or when no controller pose is present.
+  fingers=fingers && (!controller || h.opticalJoints);
   bool skeleton=fingers && !controller;
   if(!controller && !skeleton)return arm;
   float sign=side==0?1.f:-1.f;
@@ -364,6 +368,7 @@ static Arm solve(int side, XMVECTOR correction, XMVECTOR &palm){
         }
       }else{
         float curl=f==1?h.trigger:(f==0?h.squeeze*.45f:h.squeeze);
+        curl=std::clamp((curl-.08f)/.92f,0.f,1.f);
         if(fistClosed(side) || grabbingCharacter(side) || climbHeld(side))curl=std::max(curl,f==0?.52f:.94f);
         if(codexSupportingHand()==side)curl=std::max(curl,f==0?.35f:(f==1?.52f:.68f));
         if(swordHand==side || itemHand==side)curl=std::max(curl,f==0?.55f:.86f);
@@ -755,6 +760,25 @@ static EarlyPart earlyPart(UINT n,UINT t){
   if(n==1594 && t==1631)return EarlyPart::Trousers;
   if((n==49 && t==69)||(n==54 && t==89)||(n==828 && t==1002)||(n==857 && t==1434))return EarlyPart::Face;
   return EarlyPart::None;
+}
+// AC2's first-robes hands are separate mesh draws. All hand vertices,
+// including the root and unmapped knuckles, share the wrist transform at
+// rest. Only digit bones acquire extra rotation during an actual curl.
+static bool fitRobeHand(Dev* d,UINT n,int reg,const XMMATRIX &view,Palette &saved,int side){
+  auto m=mesh(d,n);
+  const auto &arm=arms[side];
+  if(!m || !arm.valid || reg<0 || reg+int(bones*3)>256 ||
+     FAILED(d->GetVertexShaderConstantF(reg,&saved.row[0].x,bones*3)))return false;
+  auto inv=XMMatrixInverse(nullptr,view);
+  auto result=saved;
+  for(unsigned i=0;i<bones;i++){
+    const auto &p=m->centre[i];if(!p.w)continue;
+    auto pose=transform(p);
+    if(!pose || pose==&arm.lower || pose==&arm.upper || pose==&arm.bend)pose=&arm.hand;
+    auto rows=XMMatrixTranspose(*pose*inv);
+    for(int j=0;j<3;j++)XMStoreFloat4(&result.row[3*i+j],rows.r[j]);
+  }
+  return SUCCEEDED(d->SetVertexShaderConstantF(reg,&result.row[0].x,bones*3));
 }
 static bool youngRig(Dev *d,UINT count,int reg,const XMMATRIX &view,Palette &saved,bool &hasArms,EarlyPart part){
   auto m=mesh(d,count);

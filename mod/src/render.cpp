@@ -1172,7 +1172,10 @@ __declspec(noinline) static bool plan(Dev *dev, StereoPass &pass) {
       meshVertices==379 || meshVertices==486 || meshVertices==1422 || meshVertices==630 || meshVertices==573 ||
       meshVertices==270 || meshVertices==136 || meshVertices==263 || meshVertices==857 ||
       meshVertices==132 || meshVertices==130 || meshVertices==972 || meshVertices==943 || meshVertices==81;
-    if(robe==rig::FirstRobe::LeftArm || robe==rig::FirstRobe::RightArm){
+    if((robe==rig::FirstRobe::LeftArm && meshVertices==290) ||
+       (meshVertices==281 && meshTriangles==415)){
+      pass.hasArms=pass.trackedSkin=rig::fitRobeHand(dev,meshVertices,active.bones,viewWorld,pass.saved,meshVertices==290?0:1);
+    }else if(robe==rig::FirstRobe::LeftArm || robe==rig::FirstRobe::RightArm){
       // These sleeves and bare hands share full-height model bind space.
       // youngRig's doublet path retains native weights and solves each joint.
       pass.trackedSkin=rig::youngRig(dev,meshVertices,active.bones,viewWorld,pass.saved,pass.hasArms,rig::EarlyPart::Doublet);
