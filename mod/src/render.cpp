@@ -1278,6 +1278,9 @@ template <class Draw> static HRESULT drawOverlay(Dev *d, Draw draw) {
   d->GetRenderState(D3DRS_ZENABLE, &z);
   if (!alpha || !active.overlay)
     return draw();
+  // Preserve native assembly of notification textures and masks off screen.
+  ComPtr<IDirect3DSurface9> target;
+  if(FAILED(d->GetRenderTarget(0,&target)) || target.Get()!=sceneOutput)return draw();
   ComPtr<IDirect3DBaseTexture9> tex;
   d->GetTexture(0, &tex);
   if (tex && tex->GetType() == D3DRTYPE_TEXTURE) {

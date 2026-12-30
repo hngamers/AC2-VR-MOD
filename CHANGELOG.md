@@ -1,5 +1,9 @@
 # Development log
 
+## 30 December 2026 · AC2 VR v4.0
+
+Family Heirloom now supports young Ezio’s first Assassin robes and relaxed fingers. Stationary chest and guard searches use the native animation camera, then return to first person. The HUD update preserves native notification masks and shows contextual messages alongside wrist widgets.
+
 ## 23 December 2026 · AC2 VR v3.1
 
 - While the hidden pistol is equipped, the left gauntlet, sleeve and palm follow the same wrist pivot and forearm roll. The white-robed avatar also hides the extra armored glove and cuff from the Rome pistol animation. The fingers still curl independently. Hold the left grip to aim, hold the left trigger to charge, and release the trigger to fire.

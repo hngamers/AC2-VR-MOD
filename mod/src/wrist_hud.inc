@@ -10,16 +10,16 @@ template<class Draw> static bool captureHud(Dev *d,Draw draw,const D3DVIEWPORT9 
   }
   RECT scissor{};d->GetScissorRect(&scissor);
   if(FAILED(d->SetRenderTarget(0,hudSurface.Get())))return false;
-  if(!hudWritten)d->Clear(0,nullptr,D3DCLEAR_TARGET,0,1,0);
+  if(!hudWritten && FAILED(d->ColorFill(hudSurface.Get(),nullptr,0))){d->SetRenderTarget(0,old.Get());d->SetViewport(&vp);d->SetScissorRect(&scissor);return false;}
   D3DVIEWPORT9 hv{0,0,hudW,hudH,0,1};d->SetViewport(&hv);
   RECT scaled{MulDiv(scissor.left,hudW,vp.Width),MulDiv(scissor.top,hudH,vp.Height),
               MulDiv(scissor.right,hudW,vp.Width),MulDiv(scissor.bottom,hudH,vp.Height)};
   d->SetScissorRect(&scaled);
-  D3DRENDERSTATETYPE states[]={D3DRS_SEPARATEALPHABLENDENABLE,D3DRS_SRCBLENDALPHA,D3DRS_DESTBLENDALPHA,D3DRS_BLENDOPALPHA,D3DRS_COLORWRITEENABLE,D3DRS_ZENABLE,D3DRS_ZWRITEENABLE};
-  DWORD saved[7]{},values[]={TRUE,D3DBLEND_ONE,D3DBLEND_INVSRCALPHA,D3DBLENDOP_ADD,15,FALSE,FALSE};
-  for(int j=0;j<7;j++){d->GetRenderState(states[j],&saved[j]);d->SetRenderState(states[j],values[j]);}
+  D3DRENDERSTATETYPE states[]={D3DRS_SEPARATEALPHABLENDENABLE,D3DRS_SRCBLENDALPHA,D3DRS_DESTBLENDALPHA,D3DRS_BLENDOPALPHA,D3DRS_ZENABLE,D3DRS_ZWRITEENABLE};
+  DWORD saved[6]{},values[]={TRUE,D3DBLEND_ONE,D3DBLEND_INVSRCALPHA,D3DBLENDOP_ADD,FALSE,FALSE};
+  for(int j=0;j<6;j++){d->GetRenderState(states[j],&saved[j]);d->SetRenderState(states[j],values[j]);}
   result=draw();
-  for(int j=0;j<7;j++)d->SetRenderState(states[j],saved[j]);
+  for(int j=0;j<6;j++)d->SetRenderState(states[j],saved[j]);
   d->SetRenderTarget(0,old.Get());d->SetViewport(&vp);d->SetScissorRect(&scissor);
   hudWritten=true;return true;
 }
@@ -168,7 +168,7 @@ static void composeHud(Dev *d){
   d->SetSamplerState(0,D3DSAMP_MINFILTER,D3DTEXF_LINEAR);d->SetSamplerState(0,D3DSAMP_MAGFILTER,D3DTEXF_LINEAR);
   // Rectangles are normalized in the native full-screen UI coordinate system.
   HudRect pieces[]={{.052f,.054f,.39f,.17f},{.027f,.674f,.245f,.866f},{.64f,.61f,.795f,.84f},
-                    {.551f,.028f,.842f,.31f},{.028f,.312f,.327f,.575f}};
+                    {.551f,.028f,.842f,.31f}};
   const float scaleX=(float(desktopW)/frameW)*(2272.f/1920.f);
   const float scaleY=(float(desktopH)/frameH)*(1216.f/1080.f);
   float nativeW=std::min(1.f,float(desktopW)/frameW),nativeH=std::min(1.f,float(desktopH)/frameH);
@@ -188,16 +188,8 @@ static void composeHud(Dev *d){
     auto f=eyes[i].fov;
     sharedSpan=std::min(sharedSpan,poseLimits::hudSpan(tanf(f.angleLeft),tanf(f.angleRight),tanf(f.angleUp),tanf(f.angleDown)));
   }
-  for(int region=0;region<(gameplay?5:3);region++){
+  for(int region=0;region<(gameplay?4:3);region++){
     auto cut=pieces[region];
-    // Exclude the full native corner around each extracted widget. Sampling
-    // beyond the desktop canvas can otherwise recover clipped glyphs.
-    if(gameplay){
-      if(region==0){cut.l=cut.t=0;cut.r=std::max(cut.r,.47f*nativeW);cut.b=.22f*nativeH;}
-      if(region==1){cut.l=0;cut.b=nativeH;cut.r=.31f*nativeW;}
-      if(region==2){cut.r=nativeW;cut.b=nativeH;cut.l=.70f*nativeW;}
-      if(region==3){cut.t=0;cut.r=nativeW;cut.l=.59f*nativeW;cut.b=.36f*nativeH;}
-    }
     std::vector<HudRect> next;
     for(auto rect:screen){
       float l=std::max(rect.l,cut.l),r=std::min(rect.r,cut.r),t=std::max(rect.t,cut.t),b=std::min(rect.b,cut.b);
@@ -301,10 +293,8 @@ static void composeHud(Dev *d){
     }
     if(gameplay)drawImpact(d,eye,half,float(vp.X));
     if(hood && gameplay)hoodRim(d,float(vp.X),half,float(frameH),-l/(r-l));
-    // Gameplay keeps the subtitle strip and physical wrist widgets only.
-    // The inventory/Villa notification layer also contains untextured tabs.
-    if(gameplay)quad({.32f*nativeW,.82f*nativeH,.68f*nativeW,.966f*nativeH},-1);
-    else for(auto rect:screen)quad(rect,-1);
+    // Render the remaining native canvas, including tutorial text and loot receipts.
+    for(auto rect:screen)quad(rect,-1);
     // Leave the upper-right action legend out of the first-person composition.
     for(int part=0;part<3;part++){
       auto widget=pieces[part];
