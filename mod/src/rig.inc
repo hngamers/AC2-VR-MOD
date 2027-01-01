@@ -214,32 +214,25 @@ static poseLimits::SupportPlane supportDepth[2];
 static XMMATRIX bodyTurn;
 static bool bodyReady=false;
 static float neckClearance=0;
-static float idleWeight(float distance){
-  return std::clamp((distance-.003f)/.009f,0.f,1.f);
-}
-static XMVECTOR steadyPosition(XMVECTOR previous,XMVECTOR measured){
-  float distance=length(measured-previous);
-  float weight=idleWeight(distance);
-  return XMVectorLerp(previous,measured,weight);
-}
 static HandSample visualHands[2];
-static void updateBody(bool reset){
+static void updateBody(bool reset,float seconds){
   auto head=(point(eyes[0].pose.position)+point(eyes[1].pose.position))*.5f;
   auto measured=XMVector3TransformNormal(head-point(origin),XMMatrixRotationY(-originYaw));
-  lean=reset?measured:steadyPosition(lean,measured);
+  lean=reset?measured:heldPose::position(lean,measured,.006f,.025f,seconds);
   auto q=eyes[0].pose.orientation;
   // FRIK 0.80.2 Skeleton::setBodyPosture uses neck pitch for clearance.
   // Use the AC2 bind-space collar depth, with no filter lag or camera shift.
   float down=std::clamp(2.f*(q.y*q.z-q.w*q.x),0.f,1.f);
   float bend=std::clamp((down-.24f)/.68f,0.f,1.f);
-  neckClearance=.111f*bend*bend*(3.f-2.f*bend);
+  float clearance=.111f*bend*bend*(3.f-2.f*bend);
+  neckClearance=reset?clearance:neckClearance+(clearance-neckClearance)*heldPose::weight(fabsf(clearance-neckClearance),.002f,.015f,seconds);
   float hx=2.f*(q.w*q.y+q.x*q.z),hz=1.f-2.f*(q.y*q.y+q.x*q.x);
   float yaw=atan2f(hx,hz)-originYaw;
   // Keep the visible hips and shoulders centred under the headset.
   static float heading=0;static ULONGLONG last=0;
   auto now=GetTickCount64();
   if(bodyReady && hx*hx+hz*hz<.02f)yaw=heading;
-  if(!bodyReady || now-last>180){heading=yaw;bodyReady=true;}
+  if(reset){heading=yaw;bodyReady=true;}
   else{
     float delta=remainderf(yaw-heading,XM_2PI);
     float gain=1.f-expf(-float(now-last)*.001f*(12.f+std::min(30.f,fabsf(delta)*36.f)));
@@ -380,6 +373,24 @@ static Arm solve(int side, XMVECTOR correction, XMVECTOR &palm){
   arm.valid=true;return arm;
 }
 static Arm arms[2];
+// Mesh rendering may bridge a momentary tracking gap. Inputs, collision and
+// weapon contacts continue to use the live solve above.
+static Arm lastVisibleArm[2];
+static ULONGLONG lastVisibleAt[2]{};
+static bool useLastVisible[2]{};
+static const Arm& visualArm(int side){
+  return useLastVisible[side]?lastVisibleArm[side]:arms[side];
+}
+static void finishVisualFrame(){
+  const auto now=GetTickCount64();
+  for(int side=0;side<2;side++){
+    if(arms[side].valid){
+      lastVisibleArm[side]=arms[side];
+      lastVisibleAt[side]=now;
+    }
+    useLastVisible[side]=!arms[side].valid && lastVisibleAt[side] && now-lastVisibleAt[side]<=150;
+  }
+}
 // Sweep between the last displayed palms and the requested tracked poses.
 static bool havePalms=false;
 static XMVECTOR lastPalms[2];
@@ -523,8 +534,10 @@ static void frame(float floorHeight){
   static ULONGLONG previousFrame=0;
   const auto now=GetTickCount64();
   bool reset=!bodyReady || now-previousFrame>300;
+  float seconds=std::min(.3f,float(now-previousFrame)*.001f);
   previousFrame=now;
-  updateBody(reset);
+  if(reset)lastVisibleAt[0]=lastVisibleAt[1]=0;
+  updateBody(reset,seconds);
   // Suppress millimetre-scale controller jitter once per frame. Never smooth
   // the headset, large hand motion or the second IK solve for the same pose.
   for(int i=0;i<2;i++){
@@ -541,7 +554,7 @@ static void frame(float floorHeight){
     if(!reset && h.jointsActive && previous.jointsActive){
       for(unsigned j=0;j<XR_HAND_JOINT_COUNT_EXT;j++){
         if(!good(h,j) || !good(previous,j))continue;
-        auto filtered=steadyPosition(point(previous.joints[j].pose.position),point(h.joints[j].pose.position));
+        auto filtered=heldPose::position(point(previous.joints[j].pose.position),point(h.joints[j].pose.position),.003f,.015f,seconds);
         auto &pos=visualHands[i].joints[j].pose.position;
         pos={XMVectorGetX(filtered),XMVectorGetY(filtered),XMVectorGetZ(filtered)};
       }
@@ -549,13 +562,13 @@ static void frame(float floorHeight){
     if(tracked){
       auto q=h.grip.pose.orientation;
       auto raw=XMQuaternionNormalize(XMVectorSet(q.x,q.y,q.z,q.w));
-      heldRotation[i]=continuous?heldPose::steady(heldRotation[i],raw):raw;
+      heldRotation[i]=continuous?heldPose::steady(heldRotation[i],raw,seconds):raw;
     }
     bool valid=tracked;
     wristAdjustment[i]=XMVectorZero();
     if(valid && continuous){
       auto delta=p-wristNoise[i];
-      float scale=idleWeight(length(delta));
+      float scale=heldPose::weight(length(delta),.006f,.025f,seconds);
       wristAdjustment[i]=XMVector3TransformNormal(delta*(scale-1.f),XMMatrixRotationY(-originYaw));
       wristNoise[i]+=delta*scale;
     }else wristNoise[i]=p;
@@ -626,7 +639,7 @@ static const XMMATRIX* transform(const XMFLOAT4 &p){
   if(!p.w || x<.16f || x>.56f || p.z<.79f || p.z>1.51f || fabsf(p.y)>.16f)return nullptr;
   float nearestX=.18f+.24f*std::clamp((1.46f-p.z)/.46f,0.f,1.f);
   if(x<nearestX-.085f || x>nearestX+.105f)return nullptr;
-  int side=p.x>0?0:1; const Arm &a=arms[side];if(!a.valid)return nullptr;
+  int side=p.x>0?0:1; const Arm &a=visualArm(side);if(!a.valid)return nullptr;
   if(p.z<.948f && x>.39f){
     float best=.034f*.034f;const XMMATRIX* selected=&a.hand;
     for(int f=0;f<5;f++)for(int j=0;j<3;j++){
@@ -667,8 +680,8 @@ static bool adjustLedgeGrip(Dev *d,const BindMesh &mesh,int reg,const XMMATRIX &
     }
     // While one hand is supporting Ezio let the other reach the next hold.
     // With both released retain AC2's native resting hang.
-    if(!climbHeld(side) && climbHeld(1-side) && arms[side].valid){
-      auto tracked=bracer>=0?&arms[side].rail:transform(c);
+    if(!climbHeld(side) && climbHeld(1-side) && visualArm(side).valid){
+      auto tracked=bracer>=0?&visualArm(side).rail:transform(c);
       if(tracked){
         auto rows=XMMatrixTranspose(*tracked*inverse);
         for(int j=0;j<3;j++)XMStoreFloat4(&out.row[3*i+j],rows.r[j]);
@@ -766,7 +779,7 @@ static EarlyPart earlyPart(UINT n,UINT t){
 // rest. Only digit bones acquire extra rotation during an actual curl.
 static bool fitRobeHand(Dev* d,UINT n,int reg,const XMMATRIX &view,Palette &saved,int side){
   auto m=mesh(d,n);
-  const auto &arm=arms[side];
+  const auto &arm=visualArm(side);
   if(!m || !arm.valid || reg<0 || reg+int(bones*3)>256 ||
      FAILED(d->GetVertexShaderConstantF(reg,&saved.row[0].x,bones*3)))return false;
   auto inv=XMMatrixInverse(nullptr,view);
@@ -799,7 +812,7 @@ static bool youngRig(Dev *d,UINT count,int reg,const XMMATRIX &view,Palette &sav
     auto pose=shoulderFrame();
     if(auto joint=transform(p)){pose=*joint;hasArms=true;}
     else if(handsOnly || (fabsf(p.x)>.27f && p.z>.83f)){
-      auto &arm=arms[p.x>0?0:1];
+      auto &arm=visualArm(p.x>0?0:1);
       if(arm.valid){pose=handsOnly?arm.hand:p.z<1.19f?arm.lower:arm.upper;hasArms=true;}
     }else if(p.z<.88f && fabsf(p.x)>.04f && legTime && GetTickCount64()-legTime<120)
       pose=legPose[p.x>0?0:1][p.z<.485f?0:1];
@@ -819,15 +832,15 @@ static bool apply(Dev *d,UINT count,int reg,const XMMATRIX &viewWorld,Palette &s
     auto &p=m->centre[i];
     if(!p.w)continue;
     const XMMATRIX *transformToView=nullptr;
-    if(bracerSide>=0 && arms[bracerSide].valid)transformToView=&arms[bracerSide].rail;
+    if(bracerSide>=0 && visualArm(bracerSide).valid)transformToView=&visualArm(bracerSide).rail;
     else if((count==84 && triangleCount==130) || (count==173 && triangleCount==241)){
-      const auto &arm=arms[count==173?0:1];
+      const auto &arm=visualArm(count==173?0:1);
       if(arm.valid)transformToView=p.z<1.025f?&arm.hand:p.z<1.17f?&arm.lower:p.z<1.25f?&arm.bend:&arm.upper;
     }else if((count==469 && triangleCount==693) || (count==281 && triangleCount==415)){
       transformToView=transform(p);
 #ifdef AC2VR_CONTACT_TRIAL
       if(!transformToView && contactPoseActive() && fabsf(p.x)>.14f){
-        const auto &arm=arms[p.x>0?0:1];
+        const auto &arm=visualArm(p.x>0?0:1);
         if(arm.valid)transformToView=p.z<1.025f?&arm.hand:p.z<1.22f?&arm.lower:&arm.upper;
       }
 #endif

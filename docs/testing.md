@@ -40,3 +40,7 @@ Sequence 1, Memory 11 starts with civilian Ezio in the Auditore courtyard. Use E
 - The headset tester confirmed that the body and hands stayed attached on Steam Link. After the finger revision they confirmed both hands opened and closed correctly on Virtual Desktop. The chest and guard tests above used simulated headset input.
 
 - In XR Sim, the original Florence save reproduced the Family Heirloom chest and outfit change. After the HUD fix, the Weapon Selection panel showed its native illustration and instruction with the room visible underneath in first and third person. The Palace database notification and mission acceptance panel also rendered. Physical headset confirmation for the notification change is pending.
+
+## v4.1 · Native avatar stability
+
+On the Family Heirloom save in XR Sim, both native palms showed zero measured drift over 29 seconds standing and 27 seconds walking with the controllers held still. The run averaged 26 and 28 submitted frames per second, respectively, at 2112 × 2304 per eye. Physical Virtual Desktop headset smoothness remains unverified.

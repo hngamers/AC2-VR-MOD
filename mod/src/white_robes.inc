@@ -32,7 +32,7 @@ static bool load(Dev* d){
   }
   pieces.swap(result);return true;
 }
-static bool active(){return selected && !pieces.empty() && firstPerson && owner && shiftValid && rig::arms[0].valid && rig::arms[1].valid;}
+static bool active(){return selected && !pieces.empty() && firstPerson && owner && shiftValid;}
 static void prepare(Dev* d){
   if(!selected||tried)return;
   tried=true;bool ok=load(d);note("white robes asset loaded=%d materials=%u",ok,unsigned(pieces.size()));
@@ -43,11 +43,11 @@ static void pose(){
   poseFrame=drawFrame;
   XMMATRIX palette[43];palette[0]=rig::shoulderFrame();
   for(int side=0;side<2;side++){
-    auto p=palette+1+side*21;auto& a=rig::arms[side];
-    p[0]=a.upper;p[1]=a.lower;p[2]=a.hand;
+    auto p=palette+1+side*21;auto& a=rig::visualArm(side);
+    p[0]=a.valid?a.upper:palette[0];p[1]=a.valid?a.lower:palette[0];p[2]=a.valid?a.hand:palette[0];
     const bool gait=rig::legTime && GetTickCount64()-rig::legTime<150;
     p[3]=gait?rig::legPose[side][1]:palette[0];p[4]=p[5]=gait?rig::legPose[side][0]:palette[0];
-    for(int f=0;f<5;f++)for(int j=0;j<3;j++)p[6+f*3+j]=a.finger[f][j];
+    for(int f=0;f<5;f++)for(int j=0;j<3;j++)p[6+f*3+j]=a.valid?a.finger[f][j]:palette[0];
   }
   for(auto& part:pieces)for(size_t i=0;i<part.bind.size();i++){
     auto& v=part.bind[i];auto& dst=part.posed[i];

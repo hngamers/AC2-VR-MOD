@@ -1553,6 +1553,7 @@ template <class Submit> static HRESULT framePresent(Dev *d, Submit submit) {
     resetBelt();cloth.frozen.Reset();torsoFrame=0;shiftValid = false;touchUntil[0]=touchUntil[1]=weaponTouchUntil=gunSightUntil=0;
     rig::havePalms=false;
     rig::legTime=0;if(owner)rig::meshes.clear();
+    resetBodyPose();
   }
   else if (haveNext) {
     shift = nextShift;
@@ -1585,7 +1586,10 @@ template <class Submit> static HRESULT framePresent(Dev *d, Submit submit) {
   if((!render || !owner) && bookOpen)codexToggle();
   bladeFrame(render && firstPerson && shiftValid && !codexOpen() && !shopVisible(),owner);
   if(!validOwner || !firstPerson)resetBodyPose();
-  if(render && owner && firstPerson)rig::frame(playerGround-anchor.z);
+  if(render && owner && firstPerson){
+    rig::frame(playerGround-anchor.z);
+    rig::finishVisualFrame();
+  }
   else rig::havePalms=false;
   bladeGuard::publish(render && owner && firstPerson && shiftValid && !climbingView() &&
      !shopVisible() && !codexOpen() && !chestWheelOpen() && !pistolAiming());

@@ -1,5 +1,11 @@
 # Development log
 
+## 1 January 2027 · AC2 VR v4.1
+
+AC2 VR v4.1 steadies Ezio’s first-person hands and body during small tracking fluctuations. A brief loss of tracking on one hand holds its last rendered pose for up to 150 ms. The other hand keeps tracking, and the selected outfit stays visible. Native Ezio is the default avatar.
+
+On the Family Heirloom save in XR Sim, both native palms showed zero measured drift over 29 seconds standing and 27 seconds walking with the controllers held still. The run averaged 26 and 28 submitted frames per second, respectively, at 2112 × 2304 per eye. Physical Virtual Desktop headset smoothness remains unverified.
+
 ## 30 December 2026 · AC2 VR v4.0
 
 Family Heirloom now supports young Ezio’s first Assassin robes and relaxed fingers. Stationary chest and guard searches use the native animation camera, then return to first person. The HUD update preserves native notification masks and shows contextual messages alongside wrist widgets.

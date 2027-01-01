@@ -152,13 +152,20 @@ int main(){
     auto neutral=XMQuaternionIdentity(),rot=neutral;
     for(int i=0;i<120;++i){
       auto noise=XMQuaternionRotationRollPitchYaw(0,(i%2?1.f:-1.f)*.003f,0);
-      rot=heldPose::steady(rot,i%3?noise:XMVectorNegate(noise));
+      rot=heldPose::steady(rot,i%3?noise:XMVectorNegate(noise),1.f/90.f);
       assert(XMVector4Equal(rot,neutral));
     }
-    auto slow=heldPose::steady(rot,XMQuaternionRotationRollPitchYaw(0,.012f,0));
+    for(float hz:{45.f,72.f,90.f,120.f}){
+      auto rest=XMVectorZero();
+      auto noise=XMVectorSet(.0042f,0,0,0);
+      auto reach=XMVectorSet(.08f,0,0,0);
+      assert(XMVector4Equal(heldPose::position(rest,noise,.006f,.025f,1.f/hz),rest));
+      assert(XMVector4Equal(heldPose::position(rest,reach,.006f,.025f,1.f/hz),reach));
+    }
+    auto slow=heldPose::steady(rot,XMQuaternionRotationRollPitchYaw(0,.012f,0),1.f/90.f);
     assert(XMVectorGetY(slow)>0 && XMVectorGetY(slow)<.006f);
     auto swing=XMQuaternionRotationRollPitchYaw(.04f,-.1f,.2f);
-    assert(XMVector4Equal(heldPose::steady(slow,swing),swing));
+    assert(XMVector4Equal(heldPose::steady(slow,swing,1.f/90.f),swing));
     puts("PASS: held rotation jitter, quaternion sign, slow adjustment and immediate swing");
     assert(poseLimits::stillGain(.0007f)==0 && poseLimits::stillGain(.005f)==1);
     puts("PASS: AC1 filtered travel, handover, side pull, lost tracking, independent swing feedback, stationary wrist");

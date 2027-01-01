@@ -8,7 +8,9 @@
 
 [Visit the Animus](https://hngamers.github.io/AC2-VR-MOD/) · [Controls](docs/controls.md) · [Testing notes](docs/testing.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/hngamers/AC2-VR-MOD/releases)
 
-## AC2 VR v4.0 · Out now
+## AC2 VR v4.1 · Out now
+
+AC2 VR v4.1 steadies Ezio’s first-person hands and body during small tracking fluctuations. A brief loss of tracking on one hand holds its last rendered pose for up to 150 ms. The other hand keeps tracking, and the selected outfit stays visible. Native Ezio is the default avatar.
 
 Family Heirloom now supports young Ezio’s first Assassin robes and relaxed fingers. Stationary chest and guard searches use the native animation camera, then return to first person. The HUD update preserves native notification masks and shows contextual messages alongside wrist widgets.
 
@@ -26,9 +28,9 @@ Young Ezio now uses tracked hands and a first-person body in his civilian clothe
 
 With empty hands and triggers released, squeeze both side grips to make fists. Punch with either closed hand. Raise both fists to guard. Release both grips to leave temporary fist mode.
 
-[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v4.0.zip)
+[Mod source and build instructions](mod/) · [Source ZIP](https://github.com/hngamers/AC2-VR-MOD/archive/refs/tags/v4.1.zip)
 
-[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v4.0/AC2.VR.v4.0.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
+[Download the Windows mod ZIP](https://github.com/hngamers/AC2-VR-MOD/releases/download/v4.1/AC2.VR.v4.1.zip) · [Installation and support](https://hngamers.github.io/AC2-VR-MOD/#release) · [Standalone VR hub](https://github.com/hngamers/ACVR-HUB)
 
 Use the linked release asset. GitHub’s **Code → Download ZIP** contains the website and mod source.
 
